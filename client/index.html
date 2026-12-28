@@ -655,7 +655,8 @@
   </div>
 
   <!-- Socket.io (served by Node.js server) -->
-  <script src="/socket.io/socket.io.js"></script>
+  <!-- Relative on purpose: also works behind a path prefix such as /proxy/4000/ -->
+  <script src="socket.io/socket.io.js"></script>
 
   <!-- Three.js import map -->
   <script type="importmap">
@@ -667,8 +668,6 @@
   }
   </script>
 
-  <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
-  
   <!-- Game entry point -->
   <script type="module" src="./main.js"></script>
 

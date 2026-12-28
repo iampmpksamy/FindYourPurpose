@@ -5,6 +5,19 @@
 
 const { NPC_IDS, NPC_STATES, AXES, THRESHOLDS, AXIS_MAX } = require('../../shared/constants');
 
+// How each logged event reads inside "You always ___ before you do anything else."
+const BEHAVIOR_PHRASES = {
+  'player:interact':       'seek someone out',
+  'dialogue:choice':       'weigh your answer',
+  'player:still':          'stop and stand still',
+  'player:path':           'choose a path',
+  'player:reach_location': 'go and see what is there',
+  'player:dismiss_dialogue': 'walk away',
+  'player:near_player':    'stay close to someone',
+  'note:create':           'leave something behind',
+  'note:read':             'read what others left',
+};
+
 class PlayerSession {
   constructor(playerId, socketId) {
     this.playerId     = playerId;
@@ -55,6 +68,10 @@ class PlayerSession {
     this.innerVoiceFired  = new Set();
     this.lastVoiceFiredAt = 0;
 
+    // ── Triggers + dialogue ───────────────────────────────────────────────────
+    this.triggerFiredAt   = new Map(); // triggerId → timestamp (fires_once, cooldown_ms)
+    this.openDialogue     = null;      // { npcId, dialogueId } awaiting an answer
+
     // ── Session timing ────────────────────────────────────────────────────────
     this.sessionStartAt     = Date.now();
     this.totalPlaytimeMs    = 0;       // cumulative across sessions (load from DB)
@@ -62,6 +79,8 @@ class PlayerSession {
     this.depthLevel         = 1;       // 1 | 2 | 3
 
     // ── World state ───────────────────────────────────────────────────────────
+    this.position           = { x: 0, y: 0, z: 0 };
+    this.auraColor          = null;    // set once purpose is revealed
     this.pathsTaken         = [];      // ['forest', 'village', 'tower']
     this.locationsVisited   = new Set();
     this.playerInteractions = 0;       // count of proximity events with other players
@@ -157,14 +176,15 @@ class PlayerSession {
     if (this.behaviorLog.length > 500) this.behaviorLog.shift();
   }
 
-  /** Returns the most common event type in the log (for Herald mirror moment) */
+  /** Returns the most common behavior as a readable phrase (for Herald mirror moment) */
   getTopBehaviorPattern() {
     const counts = {};
     for (const entry of this.behaviorLog) {
+      if (!BEHAVIOR_PHRASES[entry.event]) continue; // skip internal events
       counts[entry.event] = (counts[entry.event] || 0) + 1;
     }
     const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1]);
-    return sorted[0]?.[0] ?? 'explore without explanation';
+    return BEHAVIOR_PHRASES[sorted[0]?.[0]] ?? 'explore without explanation';
   }
 
   // ── Serialization (for DB persistence) ───────────────────────────────────────

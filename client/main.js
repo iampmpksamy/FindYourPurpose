@@ -319,7 +319,7 @@ export function getScene() { return scene; }
 
 const remotePlayers = new Map(); // playerId → { mesh }
 
-export function spawnRemotePlayer(playerId, position) {
+export function spawnRemotePlayer(playerId, position, silent = false) {
   if (remotePlayers.has(playerId)) return;
   const geo  = new THREE.CapsuleGeometry(0.32, 1.1, 4, 8);
   const mat  = new THREE.MeshLambertMaterial({ color: 0x888888, transparent: true, opacity: 0.6 });
@@ -328,7 +328,7 @@ export function spawnRemotePlayer(playerId, position) {
   mesh.castShadow = true;
   scene.add(mesh);
   remotePlayers.set(playerId, { mesh });
-  addNotification('someone arrived');
+  if (!silent) addNotification('someone arrived');
 }
 
 export function moveRemotePlayer(playerId, position) {
@@ -422,6 +422,7 @@ const LOCATION_ZONES = [
   { id: 'village_entrance',   pos: { x: 0,   z: -12 }, radius: 8  },
   { id: 'village_center',     pos: { x: 0,   z: 5  }, radius: 10 },
   { id: 'forest_edge',        pos: { x: -22, z: 28 }, radius: 10 },
+  { id: 'village_inside',     pos: { x: 0,   z: -20 }, radius: 4.5 }, // just past the gate
   { id: 'tower_base_library', pos: { x: -30, z: 40 }, radius: 8  },
   { id: 'tower_steps',        pos: { x: -28, z: 50 }, radius: 6  },
 ];
@@ -552,6 +553,7 @@ function gameLoop(timestamp) {
 
       // Auto-detect path from location
       if (zone.id === 'forest_edge') socketManager.emitPath('forest');
+      if (zone.id === 'village_inside') socketManager.emitPath('village');
       if (zone.id === 'tower_base_library') socketManager.emitPath('tower');
     }
   }
@@ -588,7 +590,12 @@ function initNameEntry() {
 
   nameInput.focus();
 
+  let confirmed = false;
   const confirm = () => {
+    if (confirmed) return; // a second Enter would open a second connection + game loop
+    confirmed = true;
+    nameInput.blur();      // hand the keyboard to the game
+
     const name = nameInput.value.trim() || 'Stranger';
     document.getElementById('player-name-display').textContent = name.toUpperCase();
 

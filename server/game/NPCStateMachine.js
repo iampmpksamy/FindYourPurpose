@@ -13,6 +13,9 @@ const dialogueFiles  = {
   kael:   require('../data/dialogues/kael.json'),
 };
 
+/** npcs.json keys transitions as "to_OPEN"; the state itself is "OPEN" */
+const toState = (transitionKey) => transitionKey.replace(/^to_/, '');
+
 class NPCStateMachine {
   constructor() {
     // Build an NPC lookup by id
@@ -35,16 +38,20 @@ class NPCStateMachine {
     const relation = session.getNPCRelation(npcId);
     if (!relation) return null;
 
-    const candidates = file.dialogues.filter(d => {
+    const available = file.dialogues.filter(d => {
       // Match trigger (if provided)
       if (trigger && d.trigger !== trigger) return false;
 
+      // Match purpose threshold for special dialogues
+      if (d.trigger === 'purpose_threshold_met' && !session.roleLockWindowOpen) return false;
+
       // Match state
-      const stateOk = Array.isArray(d.required_state)
+      return Array.isArray(d.required_state)
         ? d.required_state.includes(relation.state)
         : (!d.required_state || d.required_state === relation.state);
-      if (!stateOk) return false;
+    });
 
+    const candidates = available.filter(d => {
       // Match visit count
       if (d.required_visit_count !== undefined && relation.interactionCount < d.required_visit_count) return false;
 
@@ -53,9 +60,6 @@ class NPCStateMachine {
         const allFlagsPresent = d.required_flags.every(f => session.hasNPCFlag(npcId, f));
         if (!allFlagsPresent) return false;
       }
-
-      // Match purpose threshold for special dialogues
-      if (d.trigger === 'purpose_threshold_met' && !session.roleLockWindowOpen) return false;
 
       return true;
     });
@@ -67,7 +71,10 @@ class NPCStateMachine {
       return bFlags - aFlags;
     });
 
-    return candidates[0] ?? null;
+    // An NPC can reach a state without the flags or visits its dialogues ask for
+    // (e.g. Kael opens after any first answer). Fall back to that state's first
+    // dialogue so they never go silent on the player.
+    return candidates[0] ?? available[0] ?? null;
   }
 
   // ─── Choice resolution ──────────────────────────────────────────────────────
@@ -128,7 +135,8 @@ class NPCStateMachine {
     const transitions   = npc.state_transitions?.[currentState];
     if (!transitions) return null;
 
-    for (const [targetState, rule] of Object.entries(transitions)) {
+    for (const [key, rule] of Object.entries(transitions)) {
+      const targetState = toState(key);
       if (this._conditionsMet(rule.conditions, rule.condition_logic || 'AND', relation, session, npcId)) {
         session.setNPCState(npcId, targetState);
         this._triggerRelay(npcId, npc, targetState, session);
@@ -177,7 +185,8 @@ class NPCStateMachine {
     const fracturedTransitions = npc.state_transitions?.FRACTURED;
     if (!fracturedTransitions) return false;
 
-    for (const [targetState, rule] of Object.entries(fracturedTransitions)) {
+    for (const [key, rule] of Object.entries(fracturedTransitions)) {
+      const targetState = toState(key);
       const atonementCondition = rule.conditions.find(c => c.type === 'atonement_action');
       if (atonementCondition?.action === action) {
         session.setNPCState(npcId, targetState);

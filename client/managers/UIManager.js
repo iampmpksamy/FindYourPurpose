@@ -14,7 +14,8 @@
 //     the lower element fades out first, then the higher fades in.
 //   • InnerVoice has a queue — it never discards messages unless PurposeReveal
 //     takes over.
-//   • Dialogue is interruptible by InnerVoice. It fades out before voice shows.
+//   • InnerVoice waits for an open dialogue to close, and a dialogue that arrives
+//     during InnerVoice is shown right after it, so neither is ever lost.
 //   • Choice feedback fires after a 60ms delay so the hide animation has begun
 //     and the physical response doesn't feel simultaneous with the UI vanishing.
 // ─────────────────────────────────────────────────────────────────────────────
@@ -33,6 +34,10 @@ const CROSSFADE_GAP_MS = 120;
 // Delay before player feedback visual fires after a dialogue choice
 const CHOICE_FEEDBACK_DELAY_MS = 60;
 
+// After a dialogue closes, how long to wait for the NPC's reply before a
+// waiting inner voice may play
+const REPLY_GRACE_MS = 1000;
+
 export class UIManager {
   constructor() {
     this._dialogue    = new DialogueUI();
@@ -49,6 +54,10 @@ export class UIManager {
 
     // Queue for inner voice texts that arrive while one is playing
     this._innerVoiceQueue = [];
+
+    // Dialogue that arrived while an inner voice was playing: { data, onChoice }
+    this._pendingDialogue = null;
+    this._drainTimer      = null;
 
     // Reference to NPCReactionSystem — injected after construction
     // so there's no circular dependency.
@@ -67,14 +76,18 @@ export class UIManager {
   // ── Dialogue ──────────────────────────────────────────────────────────────
 
   /**
-   * Show NPC dialogue. Silently rejected if a higher-priority element is active.
+   * Show NPC dialogue. Held until an active inner voice ends; rejected during PurposeReveal.
    * If another dialogue is already showing, fades it out before showing new one.
    *
    * @param {object}   data     — { npcId, dialogueId, preamble, prompt, choices }
    * @param {function} onChoice — called with choiceId when player picks
    */
   showDialogue(data, onChoice) {
-    if (this._activeMajor === 'innerVoice' || this._activeMajor === 'purposeReveal') return;
+    if (this._activeMajor === 'purposeReveal') return;
+    if (this._activeMajor === 'innerVoice') {
+      this._pendingDialogue = { data, onChoice };
+      return;
+    }
     if (this._transitioning) return;
 
     const show = () => {
@@ -93,6 +106,7 @@ export class UIManager {
 
       this._dialogue.onClose = () => {
         if (this._activeMajor === 'dialogue') this._activeMajor = 'none';
+        this._scheduleDrain();
       };
     };
 
@@ -110,40 +124,44 @@ export class UIManager {
 
   /**
    * Show the Inner Voice overlay.
-   * Queues if one is already playing. Discards only if PurposeReveal is active.
+   * Queues if one is already playing or a dialogue is open.
+   * Discards only if PurposeReveal is active.
    *
    * @param {string} text
    */
   showInnerVoice(text) {
     if (this._activeMajor === 'purposeReveal') return;
 
-    if (this._activeMajor === 'innerVoice') {
+    if (this._activeMajor !== 'none' || this._drainTimer) {
       this._innerVoiceQueue.push(text);
       return;
     }
 
-    // If dialogue is showing, fade it out then play voice
-    const play = () => {
-      this._activeMajor   = 'innerVoice';
-      this._transitioning = false;
+    this._activeMajor = 'innerVoice';
+    this._innerVoice.show(text, () => {
+      this._activeMajor = 'none';
+      this._drain();
+    });
+  }
 
-      this._innerVoice.show(text, () => {
-        if (this._innerVoiceQueue.length > 0) {
-          const next = this._innerVoiceQueue.shift();
-          this._activeMajor = 'none';
-          this.showInnerVoice(next);
-        } else {
-          this._activeMajor = 'none';
-        }
-      });
-    };
+  /** Give the NPC's reply a moment to arrive before playing a waiting voice */
+  _scheduleDrain() {
+    clearTimeout(this._drainTimer);
+    this._drainTimer = setTimeout(() => {
+      this._drainTimer = null;
+      this._drain();
+    }, REPLY_GRACE_MS);
+  }
 
-    if (this._activeMajor === 'dialogue') {
-      this._transitioning = true;
-      this._dialogue.hide();
-      setTimeout(play, TIMING.NORMAL + CROSSFADE_GAP_MS);
-    } else {
-      play();
+  /** Show whatever has been waiting: a held dialogue first, then inner voices */
+  _drain() {
+    if (this._activeMajor !== 'none') return;
+    if (this._pendingDialogue) {
+      const { data, onChoice } = this._pendingDialogue;
+      this._pendingDialogue = null;
+      this.showDialogue(data, onChoice);
+    } else if (this._innerVoiceQueue.length > 0) {
+      this.showInnerVoice(this._innerVoiceQueue.shift());
     }
   }
 
@@ -160,6 +178,9 @@ export class UIManager {
     this._dialogue.hide();
     this._innerVoice.cancel();
     this._innerVoiceQueue = [];
+    this._pendingDialogue = null;
+    clearTimeout(this._drainTimer);
+    this._drainTimer      = null;
     this._transitioning   = false;
     this._activeMajor     = 'purposeReveal';
 

@@ -20,6 +20,9 @@ export class InputManager {
   }
 
   _onKeyDown(e) {
+    // Typing in a text field (name entry) is not gameplay input
+    if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+
     this._keys.add(e.code);
 
     if (e.code === 'KeyE') {

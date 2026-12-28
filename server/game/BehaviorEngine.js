@@ -30,6 +30,8 @@ class BehaviorEngine {
     const matched = this._matchTriggers(eventType, meta, session);
 
     for (const trigger of matched) {
+      session.triggerFiredAt.set(trigger.id, Date.now());
+
       // Apply axis deltas
       if (trigger.axes_delta) {
         session.applyAxesDelta(trigger.axes_delta);
@@ -55,10 +57,9 @@ class BehaviorEngine {
         this._applyPlayerEffect(session, trigger.player_effect);
       }
 
-      // Post-checks (e.g., village path + exclusion)
-      if (trigger.post_check) {
-        this._schedulePostCheck(session, trigger.post_check, result);
-      }
+      // trigger.post_check (village path + excluded NPC) is deliberately not run:
+      // no excluded NPC exists in the world yet, so every player would be
+      // penalised for ignoring someone who isn't there.
     }
 
     // Check role lock after every event
@@ -75,7 +76,11 @@ class BehaviorEngine {
   _matchTriggers(eventType, meta, session) {
     return triggers.filter(t => {
       if (t.event !== eventType) return false;
-      if (t.fires_once && session.behaviorLog.filter(e => e.event === eventType).length > 1) return false;
+      const firedAt = session.triggerFiredAt.get(t.id);
+      if (firedAt !== undefined) {
+        if (t.fires_once) return false;
+        if (t.cooldown_ms && Date.now() - firedAt < t.cooldown_ms) return false;
+      }
       return this._evaluateCondition(t.condition, meta, session);
     });
   }
@@ -192,20 +197,6 @@ class BehaviorEngine {
     if (effect.type === 'depth_level_set')    session.depthLevel = effect.value;
     if (effect.type === 'role_lock_window_open') session.roleLockWindowOpen = true;
     if (effect.type === 'role_lock')          { /* handled by _checkRoleLock */ }
-  }
-
-  _schedulePostCheck(session, postCheck, result) {
-    setTimeout(() => {
-      const passes = session.behaviorLog.some(e => e.event === postCheck.check);
-      if (!passes && postCheck.on_false) {
-        if (postCheck.on_false.inner_voice_trigger) {
-          result.innerVoiceTrigger = postCheck.on_false.inner_voice_trigger;
-        }
-        if (postCheck.on_false.axes_delta) {
-          session.applyAxesDelta(postCheck.on_false.axes_delta);
-        }
-      }
-    }, postCheck.delay_ms);
   }
 
   _getLeadingAxisPercent(session) {

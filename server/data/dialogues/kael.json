@@ -56,7 +56,7 @@
           "trust_delta": 2,
           "flags_set": [],
           "world_effect": null,
-          "inner_voice_trigger": "kael_listened_voice",
+          "inner_voice_trigger": "iv_09_kael_listened",
           "npc_response": "It did. I've been deciding whether that break is a wound or an opening. Haven't made up my mind yet."
         },
         {

@@ -76,7 +76,7 @@
           "trust_delta": 3,
           "flags_set": ["mira_personal_acknowledged"],
           "world_effect": null,
-          "inner_voice_trigger": "mira_npc_returned",
+          "inner_voice_trigger": "iv_05_npc_returned",
           "npc_response": "Longer than most. There are worse fates than watching over a gate. I tell myself that."
         }
       ]

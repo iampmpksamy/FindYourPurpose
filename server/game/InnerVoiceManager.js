@@ -19,7 +19,7 @@ class InnerVoiceManager {
   /**
    * Attempt to fire a voice by its trigger ID.
    * Returns the voice object if it should fire, or null if blocked.
-   * @param {string} triggerId - matches inner_voice.json trigger field
+   * @param {string} triggerId - matches inner_voice.json trigger or id field
    */
   check(triggerId) {
     const voice = this._findEligible(triggerId);
@@ -54,7 +54,7 @@ class InnerVoiceManager {
     const now = Date.now();
 
     // Global cooldown (unless this voice has an override of 0)
-    const candidates = catalogue.filter(v => v.trigger === triggerId);
+    const candidates = catalogue.filter(v => v.trigger === triggerId || v.id === triggerId);
     if (!candidates.length) return null;
 
     for (const voice of candidates) {

@@ -29,15 +29,19 @@ export class SocketEventManager {
   connect(playerName) {
     this._playerName = playerName || 'Stranger';
 
-    // Socket.io global loaded via <script src="/socket.io/socket.io.js">
-    this._socket = io("https://developer.6dainas.cloud/proxy/4000", {
-  transports: ['websocket']
-});
+    // Socket.io global loaded via <script src="socket.io/socket.io.js">.
+    // Connect to whichever host served this page. A path prefix (e.g. a reverse
+    // proxy at /proxy/4000/) belongs in `path`; in the URL, Socket.io would
+    // treat it as a namespace and the server would reject it.
+    this._socket = io({
+      path: new URL('socket.io', document.baseURI).pathname,
+      transports: ['websocket', 'polling'],
+    });
 
     this._socket.on('connect', () => {
       console.log('[Socket] Connected:', this._socket.id);
       // Send name on first connect (server stores via session)
-      this._socket.emit('player:setName', { name: this._playerName });
+      this._socket.emit(CLIENT_EVENTS.PLAYER_SET_NAME, { name: this._playerName });
     });
 
     // Listen for dialogue dismiss events from DialogueUI
@@ -101,7 +105,7 @@ export class SocketEventManager {
 
     // ── Remote players ────────────────────────────────────────────────────────
     s.on(SERVER_EVENTS.PLAYER_JOINED, (data) => {
-      window.__game?.spawnRemotePlayer?.(data.playerId, data.position || { x: 0, y: 0, z: 0 });
+      window.__game?.spawnRemotePlayer?.(data.playerId, data.position || { x: 0, y: 0, z: 0 }, data.existing);
     });
 
     s.on(SERVER_EVENTS.PLAYER_LEFT, (data) => {
@@ -146,7 +150,7 @@ export class SocketEventManager {
   }
 
   emitStill() {
-    this._socket?.emit(CLIENT_EVENTS.PLAYER_STILL, { duration_ms: 30000 });
+    this._socket?.emit(CLIENT_EVENTS.PLAYER_STILL, { durationMs: 30000 });
   }
 
   emitPath(pathName) {

@@ -252,9 +252,12 @@ export class DialogueUI {
   // Distinct from hide() — also emits the server-side walk-away event.
 
   _dismiss() {
-    document.dispatchEvent(new CustomEvent('game:dialogueDismissed', {
-      detail: { npcId: this._currentNPC },
-    }));
+    // An NPC's final reply has no choices — closing it is not walking away
+    if (this._currentChoices.length) {
+      document.dispatchEvent(new CustomEvent('game:dialogueDismissed', {
+        detail: { npcId: this._currentNPC },
+      }));
+    }
     this.hide();
   }
 }
