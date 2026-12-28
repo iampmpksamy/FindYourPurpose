@@ -38,7 +38,7 @@ test('a session survives saving and restoring', () => {
 });
 
 test('toJSON covers every session field', () => {
-  const notSaved = ['playerId', 'socketId', 'sessionStartAt', 'lastActiveAt', 'depthLevel', 'position', 'openDialogue', 'axisThresholdMeta', 'pipFellAt', 'pipTimer', 'notesRead', 'nearSince', 'lastEmoteAt'];
+  const notSaved = ['playerId', 'socketId', 'sessionStartAt', 'lastActiveAt', 'depthLevel', 'position', 'openDialogue', 'pipFellAt', 'pipTimer', 'notesRead', 'nearSince', 'lastEmoteAt', 'purposeAskedAt'];
   const s = new PlayerSession('a', 'a');
   const saved = s.toJSON();
   assert.deepEqual(Object.keys(s).filter(k => !(k in saved) && !notSaved.includes(k)), []);
@@ -58,14 +58,6 @@ test('a quick return continues the session; a late one starts a new session', ()
   const late = roundTrip(s, (d) => { d.savedAt -= 60 * MIN; });
   near(late.getActiveSessionMs(), 0);
   near(late.getTotalPlaytimeMs(), 35 * MIN);
-});
-
-test('offline time does not count toward the role', () => {
-  const s = new PlayerSession('a', 'a');
-  s.axisThresholdMeta = { leadingAxis: 'Connection', thresholdSince: Date.now() - 5 * MIN };
-  const r = roundTrip(s, (d) => { d.savedAt -= 24 * 60 * MIN; });
-  const sustained = Date.now() - r.axisThresholdMeta.thresholdSince;
-  assert.ok(Math.abs(sustained - 5 * MIN) < 1000);
 });
 
 test('an unknown save version is refused', () => {

@@ -97,6 +97,14 @@ test('a purpose earned just before leaving is shown on return', { timeout: 30_00
   assert.equal(unseen.ready.purpose, null);
   assert.deepEqual(seen.ready.purpose, purpose); // restored quietly, no second ceremony
   assert.deepEqual(await once(unseen.socket, 'purpose:reveal'), purpose);
+
+  // Only counts as seen once the browser says it is on screen
+  const again = async () => { const p = await join(port, unseen.ready.token); sockets.push(p.socket); return p; };
+  let back = await again();
+  assert.equal(back.ready.purpose, null);
+  back.socket.emit('purpose:seen');
+  await new Promise(r => setTimeout(r, 200));
+  assert.deepEqual((await again()).ready.purpose, purpose);
 });
 
 test("Pip's fall: helping, ignoring, and only once", { timeout: 30_000 }, async (t) => {
@@ -178,7 +186,7 @@ test('notes and gestures between players', { timeout: 30_000 }, async (t) => {
   assert.equal((await once(late, 'note:list'))[0].text, 'you are not alone');
 
   const res = await fetch(`http://127.0.0.1:${port}/main.js`);
-  assert.equal(res.headers.get('cache-control'), 'no-cache');
+  assert.equal(res.headers.get('cache-control'), 'private, no-cache');
 });
 
 test('pages from other websites cannot connect', { timeout: 20_000 }, async (t) => {

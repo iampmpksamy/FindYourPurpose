@@ -3,7 +3,7 @@
 // Central UI coordinator with emotional pacing and transition safety.
 //
 // Priority (highest → lowest):
-//   1. PurposeReveal — sacred, full-screen, never interrupted
+//   1. PurposeReveal — sacred, full-screen, never interrupted; waits its turn
 //   2. InnerVoice    — near-sacred, dims world, auto-dismisses
 //   3. Dialogue      — conversational, dismissible
 //   4. Indicator     — passive, world-anchored
@@ -59,6 +59,10 @@ export class UIManager {
     // Dialogue that arrived while an inner voice was playing: { data, onChoice }
     this._pendingDialogue = null;
     this._drainTimer      = null;
+
+    // Purpose waiting for the conversation to end: { data, onShown }
+    this._pendingPurpose  = null;
+    this._purposeTimer    = null;
 
     // Reference to NPCReactionSystem — injected after construction
     // so there's no circular dependency.
@@ -163,18 +167,34 @@ export class UIManager {
       this.showDialogue(data, onChoice);
     } else if (this._innerVoiceQueue.length > 0) {
       this.showInnerVoice(this._innerVoiceQueue.shift());
+    } else if (this._pendingPurpose) {
+      const { data, onShown } = this._pendingPurpose;
+      this._revealPurpose(data, onShown);
     }
   }
 
   // ── Purpose Reveal ────────────────────────────────────────────────────────
 
   /**
-   * Show the Purpose Reveal ceremony. Takes absolute priority.
-   * Cancels everything else, empties inner voice queue.
+   * Show the Purpose Reveal ceremony once Kael's last words and the inner
+   * voice are over. After 90 seconds it no longer waits.
    *
-   * @param {object} data — { display, archetype, statement, auraColor, role }
+   * @param {object}   data — { display, archetype, statement, auraColor, role }
+   * @param {function} onShown — called when the ceremony begins
    */
-  showPurposeReveal(data) {
+  showPurposeReveal(data, onShown) {
+    if (this._activeMajor === 'none' && !this._drainTimer) {
+      this._revealPurpose(data, onShown);
+      return;
+    }
+    this._pendingPurpose = { data, onShown };
+    clearTimeout(this._purposeTimer);
+    this._purposeTimer = setTimeout(() => this._revealPurpose(data, onShown), 90_000);
+  }
+
+  _revealPurpose(data, onShown) {
+    clearTimeout(this._purposeTimer);
+    this._pendingPurpose = null;
     // Cancel anything in progress — purpose waits for no one
     this._dialogue.hide();
     this._innerVoice.cancel();
@@ -187,6 +207,7 @@ export class UIManager {
 
     // Brief pause after hiding previous UI before the ceremony begins
     setTimeout(() => {
+      onShown?.();
       this._purpose.show(data, () => {
         this._activeMajor = 'none';
       });

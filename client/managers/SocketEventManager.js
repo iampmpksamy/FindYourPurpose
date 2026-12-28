@@ -111,6 +111,7 @@ export class SocketEventManager {
 
     // ── Dialogue ─────────────────────────────────────────────────────────────
     s.on(SERVER_EVENTS.NPC_DIALOGUE, (data) => {
+      if (data.arrives) window.__game?.bringNPC?.(data.npcId);
       this._ui.showDialogue(data, (choiceId) => {
         this.emitDialogueChoice(data.npcId, data.dialogueId, choiceId);
       });
@@ -133,8 +134,10 @@ export class SocketEventManager {
 
     // ── Purpose Reveal ────────────────────────────────────────────────────────
     s.on(SERVER_EVENTS.PURPOSE_REVEAL, (data) => {
-      this._ui.showPurposeReveal(data);
-      this._applyPurpose(data);
+      this._ui.showPurposeReveal(data, () => {
+        this._applyPurpose(data);
+        s.emit(CLIENT_EVENTS.PURPOSE_SEEN);
+      });
     });
 
     // ── NPC state change ─────────────────────────────────────────────────────

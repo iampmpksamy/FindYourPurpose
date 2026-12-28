@@ -195,89 +195,44 @@
       "cooldown_ms": 300000
     },
     {
-      "id": "trg_session_15m",
+      "id": "trg_session_herald",
       "event": "session:milestone",
-      "condition": { "field": "active_ms", "operator": ">=", "value": 900000 },
-      "axes_delta": {},
-      "world_effect": null,
-      "npc_effect": null,
-      "player_effect": {
-        "type": "depth_level_set",
-        "value": 2
-      },
-      "inner_voice_trigger": null,
-      "cooldown_ms": 0,
-      "fires_once": true
-    },
-    {
-      "id": "trg_session_30m",
-      "event": "session:milestone",
-      "condition": { "field": "active_ms", "operator": ">=", "value": 1800000 },
+      "condition": { "field": "active_ms", "operator": ">=", "value": 720000 },
       "axes_delta": {},
       "world_effect": null,
       "npc_effect": {
         "type": "npc_seek_player",
         "npc_id": "herald"
       },
-      "player_effect": {
-        "type": "depth_level_set",
-        "value": 3
-      },
       "inner_voice_trigger": null,
       "cooldown_ms": 0,
       "fires_once": true
     },
     {
-      "id": "trg_session_60m_cumulative",
+      "id": "trg_session_sable",
       "event": "session:cumulative_milestone",
-      "condition": { "field": "total_play_ms", "operator": ">=", "value": 3600000 },
+      "condition": { "field": "total_play_ms", "operator": ">=", "value": 960000 },
       "axes_delta": {},
       "world_effect": null,
       "npc_effect": {
         "type": "npc_seek_player",
         "npc_id": "sable"
       },
-      "player_effect": {
-        "type": "role_lock_window_open"
-      },
       "inner_voice_trigger": null,
       "cooldown_ms": 0,
       "fires_once": true
     },
     {
-      "id": "trg_no_player_contact_20m",
+      "id": "trg_no_player_contact",
       "event": "session:milestone",
       "condition": {
-        "field": "active_ms", "operator": ">=", "value": 1200000,
+        "field": "active_ms", "operator": ">=", "value": 600000,
         "AND": { "field": "player_interactions", "operator": "==", "value": 0 }
       },
       "axes_delta": {},
       "world_effect": null,
       "npc_effect": null,
       "inner_voice_trigger": "iv_08_no_player_contact",
-      "cooldown_ms": 0,
-      "fires_once": true
-    },
-    {
-      "id": "trg_purpose_threshold",
-      "event": "behavior:axis_threshold",
-      "condition": {
-        "field": "axis_percent", "operator": ">=", "value": 70,
-        "AND": { "field": "sustained_ms", "operator": ">=", "value": 1200000 }
-      },
-      "axes_delta": {},
-      "world_effect": {
-        "type": "sky_shift_role_color"
-      },
-      "npc_effect": {
-        "type": "npc_seek_player",
-        "npc_id": "dynamic",
-        "logic": "highest_trust_between_sable_kael"
-      },
-      "player_effect": {
-        "type": "role_lock"
-      },
-      "inner_voice_trigger": "iv_10_purpose_threshold",
       "cooldown_ms": 0,
       "fires_once": true
     }
