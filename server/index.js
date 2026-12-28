@@ -17,6 +17,7 @@ const AtmosphereEngine  = require('./game/AtmosphereEngine');
 const ProgressStore     = require('./game/ProgressStore');
 const Localizer         = require('./game/Localizer');
 const NoteStore         = require('./game/NoteStore');
+const Atonement         = require('./game/Atonement');
 
 // ─── Setup ────────────────────────────────────────────────────────────────────
 
@@ -281,6 +282,7 @@ io.on('connection', (socket) => {
     const position = parsePosition(data);
     if (!position) return;
     session.position = position;
+    clearTimeout(session.sitTimer); // got up
     socket.broadcast.emit(SERVER_EVENTS.PLAYER_MOVED, {
       playerId: session.playerId,
       position,
@@ -419,10 +421,20 @@ io.on('connection', (socket) => {
     if (dismissResult?.shouldFracture) {
       session.setNPCState(npcId, 'FRACTURED');
       socket.emit(SERVER_EVENTS.NPC_STATE_CHANGE, { npcId, newState: 'FRACTURED' });
+      socket.emit(SERVER_EVENTS.ATONE_LIST, Atonement.openSteps(session));
     }
     const result = behaviorEngine.process(session, 'player:dismiss_dialogue', { npcId,
       dismiss_count: session.getNPCRelation(npcId)?.dismissCount });
     handleEngineResult(socket, session, result);
+  });
+
+  // ── Making amends ──────────────────────────────────────────────────────────
+  socket.emit(SERVER_EVENTS.ATONE_LIST, Atonement.openSteps(session));
+
+  onEvent(socket, CLIENT_EVENTS.ATONE_STEP, ({ npcId, index }) => {
+    const outcome = Atonement.doStep(session, npcId, index);
+    if (outcome === 'complete') forgive(socket, session, npcId);
+    socket.emit(SERVER_EVENTS.ATONE_LIST, Atonement.openSteps(session));
   });
 
   // ── Notes ──────────────────────────────────────────────────────────────────
@@ -462,6 +474,8 @@ io.on('connection', (socket) => {
     const now = Date.now();
     if (!EMOTES.includes(data.emote) || now - session.lastEmoteAt < THRESHOLDS.EMOTE_GAP_MS) return;
     session.lastEmoteAt = now;
+    clearTimeout(session.sitTimer);
+    if (data.emote === 'sit') keepCompany(socket, session);
 
     for (const [id, other] of sessions) {
       if (other === session) continue;
@@ -485,6 +499,7 @@ io.on('connection', (socket) => {
   socket.on('disconnect', () => {
     clearInterval(sessionTimer);
     clearTimeout(session.pipTimer);
+    clearTimeout(session.sitTimer);
     saveProgress(session);
     if (activeTokens.get(token) === socket.id) activeTokens.delete(token);
     sessions.delete(socket.id);
@@ -513,6 +528,22 @@ function handleEngineResult(socket, session, result) {
   if (result.innerVoiceTrigger) {
     fireInnerVoice(socket, session, result.innerVoiceTrigger);
   }
+}
+
+/** Sitting quietly beside Kael or Pip is how they come back */
+function keepCompany(socket, session) {
+  const npcId = Atonement.companyFor(session);
+  if (!npcId) return;
+  session.sitTimer = setTimeout(() => {
+    if (socket.connected && Atonement.companyFor(session) === npcId) forgive(socket, session, npcId);
+  }, Atonement.SIT_MS);
+}
+
+function forgive(socket, session, npcId) {
+  Atonement.forgive(session, npcId);
+  socket.emit(SERVER_EVENTS.NPC_STATE_CHANGE, { npcId, newState: 'OPEN', forgave: true });
+  atmosphereEngine.applyEffect('warmth_filter', null, socket.id);
+  saveProgress(session);
 }
 
 function resolvePipFall(socket, session, outcome) {

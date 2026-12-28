@@ -3,7 +3,6 @@
 // Manages NPC state transitions and dialogue selection per-player.
 // ─────────────────────────────────────────────────────────────────────────────
 
-const { NPC_STATES } = require('../../shared/constants');
 const npcData        = require('../data/npcs.json');
 const dialogueFiles  = {
   mira:   require('../data/dialogues/mira.json'),
@@ -39,7 +38,14 @@ class NPCStateMachine {
     const relation = session.getNPCRelation(npcId);
     if (!relation) return null;
 
+    // Someone who has just come back has something to say first
+    if (relation.state !== 'FRACTURED' && session.hasNPCFlag(npcId, `${npcId}_forgave`) && !session.hasNPCFlag(npcId, `${npcId}_reconciled`)) {
+      return file.dialogues.find(d => d.trigger === 'after_atonement');
+    }
+
     const available = file.dialogues.filter(d => {
+      if (d.trigger === 'after_atonement') return false;
+
       // Match trigger (if provided)
       if (trigger && d.trigger !== trigger) return false;
 
@@ -185,27 +191,6 @@ class NPCStateMachine {
     return { shouldFracture: false };
   }
 
-  // ─── Atonement check ─────────────────────────────────────────────────────────
-
-  checkAtonement(npcId, action, session) {
-    const npc      = this.npcs[npcId];
-    const relation = session.getNPCRelation(npcId);
-    if (!npc || !relation || relation.state !== NPC_STATES.FRACTURED) return false;
-
-    const fracturedTransitions = npc.state_transitions?.FRACTURED;
-    if (!fracturedTransitions) return false;
-
-    for (const [key, rule] of Object.entries(fracturedTransitions)) {
-      const targetState = toState(key);
-      const atonementCondition = rule.conditions.find(c => c.type === 'atonement_action');
-      if (atonementCondition?.action === action) {
-        session.setNPCState(npcId, targetState);
-        return true;
-      }
-    }
-    return false;
-  }
-
   // ─── Condition evaluator ─────────────────────────────────────────────────────
 
   _conditionsMet(conditions, logic, relation, session, npcId) {
@@ -219,8 +204,6 @@ class NPCStateMachine {
           return this._compare(relation.dismissCount || 0, cond.operator, cond.value);
         case 'choice_flag':
           return session.hasNPCFlag(npcId, cond.flag);
-        case 'atonement_action':
-          return false; // handled separately in checkAtonement
         case 'player_shared_path_choice':
           return session.pathsTaken.length > 0;
         case 'pip_questions_answered': {

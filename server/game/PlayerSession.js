@@ -93,6 +93,8 @@ class PlayerSession {
     this.locationsVisited   = new Set();
     this.playerInteractions = 0;       // count of proximity events with other players
     this.pipFall            = null;    // null (not yet) | 'helped' | 'ignored'
+    this.atonement          = {};      // npcId → steps done to win them back
+    this.sitTimer           = null;    // sitting beside someone who withdrew
     this.pipFellAt          = null;    // while Pip is on the ground
     this.pipTimer           = null;
     this.mirrorMomentDone   = false;
@@ -242,6 +244,7 @@ class PlayerSession {
       locationsVisited:   [...this.locationsVisited],
       playerInteractions: this.playerInteractions,
       pipFall:            this.pipFall,
+      atonement:          this.atonement,
       mirrorMomentDone:   this.mirrorMomentDone,
       activeSessionMs:    this.getActiveSessionMs(),
       totalPlaytimeMs:    this.getTotalPlaytimeMs(),
@@ -262,7 +265,7 @@ class PlayerSession {
 
     for (const key of [
       'playerName', 'displayName', 'language', 'role', 'roleLocked', 'roleLockedAt', 'purposeAsked',
-      'behaviorLog', 'lastVoiceFiredAt', 'pathsTaken', 'playerInteractions', 'pipFall', 'mirrorMomentDone',
+      'behaviorLog', 'lastVoiceFiredAt', 'pathsTaken', 'playerInteractions', 'pipFall', 'atonement', 'mirrorMomentDone',
       'auraColor', 'purposeRevealed', 'purposeStatement', 'purposeSeen',
     ]) {
       if (saved[key] !== undefined) this[key] = saved[key];

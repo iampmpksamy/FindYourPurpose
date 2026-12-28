@@ -243,7 +243,11 @@ export class UIManager {
    * Visible feedback is handled by WorldEffectSystem (glow pulse).
    * UIManager only shows the notification and resets glow if needed.
    */
-  onNPCStateChange(npcId, newState) {
+  onNPCStateChange(npcId, newState, forgave) {
+    if (forgave) {
+      window.__game?.addNotification?.(t('note.forgave', { name: t(`npc.${npcId}`) }));
+      this._npcReactions?.restoreGlow(npcId);
+    }
     if (newState === 'FRACTURED') {
       window.__game?.addNotification?.(t('note.withdrawn', { name: t(`npc.${npcId}`) }));
       this._npcReactions?.resetGlow(npcId);

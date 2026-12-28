@@ -24,6 +24,7 @@ import { GameMenu }             from './ui/GameMenu.js';
 import { NoteUI }               from './ui/NoteUI.js';
 import { EmoteBar }             from './ui/EmoteBar.js';
 import { MeshBuilder, solidMaterial } from './world/MeshBuilder.js';
+import { Keepsakes }            from './world/Keepsakes.js';
 import { Soundscape }           from './audio/Soundscape.js';
 import { voice }                from './audio/Voice.js';
 import { t }                    from './i18n.js';
@@ -121,6 +122,7 @@ composer.addPass(new OutputPass()); // tone mapping + sRGB; without it the world
 
 const world = new World(scene);
 const sky   = world.sky;
+const keepsakes = new Keepsakes(scene, world);
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Player
@@ -660,14 +662,21 @@ function gameLoop(timestamp) {
 
   // ── Interaction indicator ─────────────────────────────────────────────────
   // E goes to whatever is closer: a person or a note
-  const note = playerInControl() ? nearestNote(Math.min(NOTE_REACH, nearestDist)) : null;
-  if (note) nearestNPC = null;
+  let note = playerInControl() ? nearestNote(Math.min(NOTE_REACH, nearestDist)) : null;
+  const noteDistance = note ? note.mesh.position.distanceTo(playerState.pos) : Math.min(NOTE_REACH, nearestDist);
+  const keepsake = playerInControl() ? keepsakes.nearest(playerState.pos, noteDistance)?.item : null;
+  if (keepsake) note = null;
+  if (note || keepsake) nearestNPC = null;
+  keepsakes.update(elapsed);
   document.body.classList.toggle('talking', uiManager.isLocked());
   if (nearestNPC && playerInControl()) {
     const anchorPos = nearestNPC.mesh.position.clone().add(new THREE.Vector3(0, 3.0, 0));
     const screen    = projectToScreen(anchorPos);
     uiManager.showInteractionIndicator(screen.x, screen.y);
     document.getElementById('cursor').classList.add('near-npc');
+  } else if (keepsake) {
+    const screen = projectToScreen(keepsake.position.clone().add(new THREE.Vector3(0, keepsake.height + 0.8, 0)));
+    uiManager.showInteractionIndicator(screen.x, screen.y, keepsake.hint);
   } else if (note) {
     const screen = projectToScreen(note.mesh.position.clone().add(new THREE.Vector3(0, 1.9, 0)));
     uiManager.showInteractionIndicator(screen.x, screen.y, 'hint.read');
@@ -679,8 +688,9 @@ function gameLoop(timestamp) {
   // ── Interact key (E) ────────────────────────────────────────────────────────
   if (inputManager.consumeInteract() && playerInControl()) {
     if (nearestNPC) socketManager.emitInteract(nearestNPC.id);
+    else if (keepsake) socketManager.emitAtoneStep(keepsake.npcId, keepsake.index);
     else if (note) noteUI.openRead(note);
-    if (nearestNPC || note) uiManager.hideInteractionIndicator();
+    if (nearestNPC || note || keepsake) uiManager.hideInteractionIndicator();
   }
 
   // ── Move emit (throttled) ───────────────────────────────────────────────────
@@ -839,6 +849,8 @@ async function boot() {
       if (!error) addNotification(t('note.placed'));
     },
     playRemoteGesture,
+    setKeepsakes: (steps) => keepsakes.set(steps),
+    keepsakes,
     activeNotes,
     remotePlayers,
     addNotification,

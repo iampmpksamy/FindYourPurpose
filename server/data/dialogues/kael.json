@@ -211,6 +211,74 @@
           "npc_response": "A Connector. You're the reason some things in this world still hold together. Sit down — this will take a minute to say properly."
         }
       ]
+    },
+    {
+      "id": "kael_fractured",
+      "trigger": "player_approaches_kael",
+      "required_state": "FRACTURED",
+      "prompt": "You're good at leaving. I should know. I've had practice being left.",
+      "npc_preamble": "Kael looks through you, at the path you keep leaving by.",
+      "choices": [
+        {
+          "id": "A",
+          "text": "I'm not leaving now.",
+          "axes_delta": { "Connection": 1 },
+          "trust_delta": 1,
+          "flags_set": [],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": "Words. Everyone has those. If you mean it, sit down. Don't explain anything. Just sit."
+        },
+        {
+          "id": "B",
+          "text": "[Leave]",
+          "axes_delta": {},
+          "trust_delta": 0,
+          "flags_set": [],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": null
+        }
+      ]
+    },
+    {
+      "id": "kael_forgiven",
+      "trigger": "after_atonement",
+      "required_state": "OPEN",
+      "prompt": "Most people can't sit through ten seconds of me. You didn't even try to fix it.",
+      "npc_preamble": "Neither of you has said anything for some time. Kael breaks it first.",
+      "choices": [
+        {
+          "id": "A",
+          "text": "It didn't seem broken.",
+          "axes_delta": { "Integration": 2 },
+          "trust_delta": 2,
+          "flags_set": ["kael_reconciled"],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": "Hm. Careful. I might start believing you."
+        },
+        {
+          "id": "B",
+          "text": "I shouldn't have left before.",
+          "axes_delta": { "Connection": 2 },
+          "trust_delta": 2,
+          "flags_set": ["kael_reconciled"],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": "No. But you came back, and you didn't make a speech about it. That's more than I managed, when it was my turn."
+        },
+        {
+          "id": "C",
+          "text": "[Stay seated]",
+          "axes_delta": { "Reflection": 2 },
+          "trust_delta": 2,
+          "flags_set": ["kael_reconciled"],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": "... All right. The step's big enough for two."
+        }
+      ]
     }
   ]
 }

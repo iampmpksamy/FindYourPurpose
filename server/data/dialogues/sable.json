@@ -161,6 +161,74 @@
           "npc_response": "I know. That helps less than people think. But it doesn't hurt to hear it from you."
         }
       ]
+    },
+    {
+      "id": "sable_fractured",
+      "trigger": "player_approaches_sable",
+      "required_state": "FRACTURED",
+      "prompt": "It's all right. People stop listening. I just didn't think it would be you.",
+      "npc_preamble": "Sable is packing the satchel, and does not look up from it.",
+      "choices": [
+        {
+          "id": "A",
+          "text": "What can I do?",
+          "axes_delta": { "Connection": 1 },
+          "trust_delta": 1,
+          "flags_set": [],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": "I dropped a letter on the path south of the crossroads. It belongs by the lantern at the end of the dock. I don't have the heart for it today."
+        },
+        {
+          "id": "B",
+          "text": "[Say nothing]",
+          "axes_delta": {},
+          "trust_delta": 0,
+          "flags_set": [],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": null
+        }
+      ]
+    },
+    {
+      "id": "sable_forgiven",
+      "trigger": "after_atonement",
+      "required_state": "OPEN",
+      "prompt": "It got there. I went to look. You could have read it, or dropped it, or forgotten.",
+      "npc_preamble": "Sable's hands are empty, for once, and open.",
+      "choices": [
+        {
+          "id": "A",
+          "text": "It mattered to you.",
+          "axes_delta": { "Connection": 2 },
+          "trust_delta": 2,
+          "flags_set": ["sable_reconciled"],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": "It did. Nobody carries things for me. I'd forgotten what it feels like to be on the other end."
+        },
+        {
+          "id": "B",
+          "text": "Who was it for?",
+          "axes_delta": { "Expansion": 1 },
+          "trust_delta": 2,
+          "flags_set": ["sable_reconciled"],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": "Someone who may never come to that dock. That isn't the part that matters. You went anyway."
+        },
+        {
+          "id": "C",
+          "text": "I'm sorry I stopped listening.",
+          "axes_delta": { "Integration": 2 },
+          "trust_delta": 2,
+          "flags_set": ["sable_reconciled"],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": "You're listening now. That's the only time there is."
+        }
+      ]
     }
   ]
 }
