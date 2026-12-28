@@ -9,6 +9,8 @@ const translations = {
   ta: require('../data/i18n/ta.json'),
 };
 
+const { roles } = require('../data/purpose_templates.json');
+
 const LANGUAGES = ['en', ...Object.keys(translations)];
 
 module.exports = {
@@ -43,11 +45,14 @@ module.exports = {
   purpose(statement, lang) {
     const t = translations[lang]?.purposes[statement.role];
     if (!t) return statement;
+    // Statements saved before translations existed have no index: find it by the English text
+    const index = statement.statementIndex
+      ?? roles.find((r) => r.id === statement.role).statements.indexOf(statement.statement);
     return {
       ...statement,
       display:   t.display,
       archetype: t.archetype,
-      statement: t.statements[statement.statementIndex] ?? statement.statement,
+      statement: t.statements[index] ?? statement.statement,
     };
   },
 };

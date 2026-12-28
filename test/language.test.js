@@ -32,6 +32,8 @@ test('every line of the story has a Tamil version', () => {
     r.statements.forEach((statement, statementIndex) => {
       const p = Localizer.purpose({ role: r.id, statementIndex, statement, display: r.display_name, archetype: r.archetype }, 'ta');
       for (const key of ['display', 'archetype', 'statement']) assert.match(p[key], TAMIL, r.id);
+      // saved before translations existed: no statementIndex
+      assert.equal(Localizer.purpose({ role: r.id, statement }, 'ta').statement, p.statement);
     });
   }
 });
