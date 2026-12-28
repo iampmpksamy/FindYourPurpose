@@ -68,3 +68,23 @@ test('Kael never asks it as ordinary conversation', () => {
     assert.notEqual(npcs.getDialogue('kael', s).id, 'kael_purpose_question');
   }
 });
+
+test('the Herald comes at 12 minutes, but the deepest voices wait until 14', () => {
+  const s = player(0);
+  s.sessionStartAt -= 12.5 * 60_000;
+  const result = engine.process(s, 'session:milestone', {});
+  assert.ok(result.npcEffects.some((e) => e.npc_id === 'herald'));
+  assert.equal(s.depthLevel, 2);
+  s.sessionStartAt -= 2 * 60_000;
+  s.updateDepthLevel();
+  assert.equal(s.depthLevel, 3);
+});
+
+test('milestones in older saves are not repeated', () => {
+  const saved = player(70).toJSON();
+  saved.triggerFiredAt = [['trg_session_60m_cumulative', 1], ['trg_path_forest', 2]];
+  const s = new PlayerSession('b', 'b');
+  s.restore(saved);
+  assert.deepEqual([...s.triggerFiredAt.keys()], ['trg_session_sable', 'trg_path_forest']);
+  assert.equal(engine.process(s, 'session:cumulative_milestone', {}).npcEffects.length, 0);
+});

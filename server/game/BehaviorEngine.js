@@ -52,11 +52,6 @@ class BehaviorEngine {
         result.innerVoiceTrigger = trigger.inner_voice_trigger;
       }
 
-      // Handle player_effect flags
-      if (trigger.player_effect) {
-        this._applyPlayerEffect(session, trigger.player_effect);
-      }
-
       // trigger.post_check (village path + excluded NPC) is deliberately not run:
       // no excluded NPC exists in the world yet, so every player would be
       // penalised for ignoring someone who isn't there.
@@ -184,10 +179,6 @@ class BehaviorEngine {
   }
 
   // ─── Helpers ────────────────────────────────────────────────────────────────
-
-  _applyPlayerEffect(session, effect) {
-    if (effect.type === 'depth_level_set')    session.depthLevel = Math.max(session.depthLevel, effect.value);
-  }
 
 }
 

@@ -21,6 +21,13 @@ const BEHAVIOR_PHRASES = {
 // Bump when the save format changes in a way restore() cannot read
 const SAVE_VERSION = 1;
 
+// Triggers that were renamed: old saves must not live through them again
+const RENAMED_TRIGGERS = {
+  trg_session_30m:            'trg_session_herald',
+  trg_session_60m_cumulative: 'trg_session_sable',
+  trg_no_player_contact_20m:  'trg_no_player_contact',
+};
+
 class PlayerSession {
   constructor(playerId, socketId) {
     this.playerId     = playerId;
@@ -263,7 +270,7 @@ class PlayerSession {
 
     Object.assign(this.axes, saved.axes);
     this.innerVoiceFired  = new Set(saved.innerVoiceFired);
-    this.triggerFiredAt   = new Map(saved.triggerFiredAt);
+    this.triggerFiredAt   = new Map((saved.triggerFiredAt || []).map(([id, at]) => [RENAMED_TRIGGERS[id] ?? id, at]));
     this.locationsVisited = new Set(saved.locationsVisited);
 
     // Merge over the defaults, so characters added since the save still work
