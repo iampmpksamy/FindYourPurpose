@@ -276,6 +276,16 @@ export class NPCReactionSystem {
     }, null, easeInOut);
   }
 
+  /** Back to full warmth after they have forgiven the player */
+  restoreGlow(npcId) {
+    const obj   = this._npcObjects.get(npcId);
+    const state = this._state.get(npcId);
+    if (!obj?.glowLight || !state) return;
+    animateValue(obj.glowLight.intensity, state.baseGlow * GLOW_AWARE_MULT, 2500, (v) => {
+      obj.glowLight.intensity = v;
+    }, null, easeInOut);
+  }
+
   // ── Helpers ───────────────────────────────────────────────────────────────
 
   /**

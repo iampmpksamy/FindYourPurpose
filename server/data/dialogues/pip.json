@@ -203,6 +203,74 @@
           "npc_response": "... You can stay as long as you want. You don't have to do a question."
         }
       ]
+    },
+    {
+      "id": "pip_fractured",
+      "trigger": "player_approaches_pip",
+      "required_state": "FRACTURED",
+      "prompt": "You always go in the middle. So I stopped starting.",
+      "npc_preamble": "Pip is drawing lines in the dirt, and rubs them out when you come near.",
+      "choices": [
+        {
+          "id": "A",
+          "text": "I'm sorry, Pip.",
+          "axes_delta": { "Connection": 1 },
+          "trust_delta": 1,
+          "flags_set": [],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": "Okay. You don't have to say anything. You could sit down, though. Not for a second. For a while."
+        },
+        {
+          "id": "B",
+          "text": "[Go]",
+          "axes_delta": {},
+          "trust_delta": 0,
+          "flags_set": [],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": null
+        }
+      ]
+    },
+    {
+      "id": "pip_forgiven",
+      "trigger": "after_atonement",
+      "required_state": "OPEN",
+      "prompt": "That was a really long sit. I counted. Then I forgot to count, which means it was good.",
+      "npc_preamble": "Pip has moved a little closer. You both pretend it didn't happen.",
+      "choices": [
+        {
+          "id": "A",
+          "text": "Want to play the question game?",
+          "axes_delta": { "Connection": 2 },
+          "trust_delta": 2,
+          "flags_set": ["pip_reconciled"],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": "Yes. But you have to stay for the answer. That's the new rule. I just made it."
+        },
+        {
+          "id": "B",
+          "text": "I won't go in the middle again.",
+          "axes_delta": { "Integration": 2 },
+          "trust_delta": 2,
+          "flags_set": ["pip_reconciled"],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": "You might. But now I know you come back, so it's not as big."
+        },
+        {
+          "id": "C",
+          "text": "[Draw a line in the dirt next to Pip's]",
+          "axes_delta": { "Reflection": 1, "Connection": 1 },
+          "trust_delta": 2,
+          "flags_set": ["pip_reconciled"],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": "Now it's a road. See? It goes from you to me."
+        }
+      ]
     }
   ]
 }

@@ -120,6 +120,74 @@
           "npc_response": "[He stands slowly, picks up a stone, and places it without measuring anything. He stares at it for a long time.] Yes. That. I haven't done that in a very long time."
         }
       ]
+    },
+    {
+      "id": "dorian_fractured",
+      "trigger": "player_approaches_dorian",
+      "required_state": "FRACTURED",
+      "prompt": "You've seen enough to walk away from. So walk.",
+      "npc_preamble": "Dorian keeps his back to you. The chisel does not stop.",
+      "choices": [
+        {
+          "id": "A",
+          "text": "I didn't really look. I'm sorry.",
+          "axes_delta": { "Integration": 1 },
+          "trust_delta": 1,
+          "flags_set": [],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": "No. You didn't. Three of those pillars I would do again exactly the same. Stand in front of them. Properly. Then we'll see."
+        },
+        {
+          "id": "B",
+          "text": "[Leave him to his work]",
+          "axes_delta": {},
+          "trust_delta": 0,
+          "flags_set": [],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": null
+        }
+      ]
+    },
+    {
+      "id": "dorian_forgiven",
+      "trigger": "after_atonement",
+      "required_state": "OPEN",
+      "prompt": "You stood there longer than anyone has. What did you see?",
+      "npc_preamble": "Dorian has put the chisel down.",
+      "choices": [
+        {
+          "id": "A",
+          "text": "Patience.",
+          "axes_delta": { "Reflection": 2 },
+          "trust_delta": 2,
+          "flags_set": ["dorian_reconciled"],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": "Patience. Yes. Everyone else says size. Sit, if you like. I'd rather have the company than the praise."
+        },
+        {
+          "id": "B",
+          "text": "Someone who wanted to be known.",
+          "axes_delta": { "Connection": 2 },
+          "trust_delta": 2,
+          "flags_set": ["dorian_reconciled"],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": "... That's not in the stone. Or it is, and I never noticed. Stay a while."
+        },
+        {
+          "id": "C",
+          "text": "I'm still working it out.",
+          "axes_delta": { "Expansion": 1, "Integration": 1 },
+          "trust_delta": 2,
+          "flags_set": ["dorian_reconciled"],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": "Good. So am I. That's the first honest review I've had."
+        }
+      ]
     }
   ]
 }

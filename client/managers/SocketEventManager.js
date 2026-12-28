@@ -142,10 +142,12 @@ export class SocketEventManager {
 
     // ── NPC state change ─────────────────────────────────────────────────────
     s.on(SERVER_EVENTS.NPC_STATE_CHANGE, (data) => {
-      this._ui.onNPCStateChange(data.npcId, data.newState);
+      this._ui.onNPCStateChange(data.npcId, data.newState, data.forgave);
       // Pulse glow on the NPC mesh
-      this._effects.pulseNPCGlow(data.npcId, data.newState);
+      if (!data.forgave) this._effects.pulseNPCGlow(data.npcId, data.newState);
     });
+
+    s.on(SERVER_EVENTS.ATONE_LIST, (steps) => window.__game?.setKeepsakes?.(steps));
 
     // ── Remote players ────────────────────────────────────────────────────────
     s.on(SERVER_EVENTS.PLAYER_JOINED, (data) => {
@@ -213,6 +215,10 @@ export class SocketEventManager {
 
   emitPipFall() {
     this._socket?.emit(CLIENT_EVENTS.PIP_FALL);
+  }
+
+  emitAtoneStep(npcId, index) {
+    this._socket?.emit(CLIENT_EVENTS.ATONE_STEP, { npcId, index });
   }
 
   emitStill() {

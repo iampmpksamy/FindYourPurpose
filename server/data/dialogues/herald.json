@@ -122,6 +122,74 @@
           "npc_response": "Because you'll spend your whole life doing it regardless. You might as well understand it. I've found it helps."
         }
       ]
+    },
+    {
+      "id": "herald_fractured",
+      "trigger": "player_approaches_herald",
+      "required_state": "FRACTURED",
+      "prompt": "I had a theory about you. I have crossed it out.",
+      "npc_preamble": "Papers are blowing across the grass. The Herald is not chasing them.",
+      "choices": [
+        {
+          "id": "A",
+          "text": "Can I help you put it back together?",
+          "axes_delta": { "Integration": 1 },
+          "trust_delta": 1,
+          "flags_set": [],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": "The pages are everywhere. Four of them, around the library. I stopped picking them up when you stopped listening."
+        },
+        {
+          "id": "B",
+          "text": "[Walk away]",
+          "axes_delta": {},
+          "trust_delta": 0,
+          "flags_set": [],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": null
+        }
+      ]
+    },
+    {
+      "id": "herald_forgiven",
+      "trigger": "after_atonement",
+      "required_state": "OPEN",
+      "prompt": "You found page three! I'd decided page three was a myth. This changes the theory. The theory where you don't care is in serious trouble.",
+      "npc_preamble": "The Herald is holding the four pages in the right order.",
+      "choices": [
+        {
+          "id": "A",
+          "text": "What does the new theory say?",
+          "axes_delta": { "Expansion": 2 },
+          "trust_delta": 2,
+          "flags_set": ["herald_reconciled"],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": "That people drift, and some of them come back. It's a small theory. I think it may be the most important one I have."
+        },
+        {
+          "id": "B",
+          "text": "I'm sorry I walked away.",
+          "axes_delta": { "Integration": 2 },
+          "trust_delta": 2,
+          "flags_set": ["herald_reconciled"],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": "Noted. In ink, this time. I mean the sorry, not the walking away."
+        },
+        {
+          "id": "C",
+          "text": "[Hand over the last page]",
+          "axes_delta": { "Connection": 1, "Integration": 1 },
+          "trust_delta": 2,
+          "flags_set": ["herald_reconciled"],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": "Thank you. Oh, there's a thumbprint on it. Yours. I'll keep that. That's data."
+        }
+      ]
     }
   ]
 }

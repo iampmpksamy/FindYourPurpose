@@ -56,6 +56,7 @@ export const CLIENT_EVENTS = {
   NOTE_REPORT:       'note:report',
   REACH_LOCATION:   'player:reach_location',
   PIP_FALL:         'pip:fall',
+  ATONE_STEP:        'atone:step',
   PURPOSE_SEEN:     'purpose:seen',
 };
 
@@ -79,6 +80,7 @@ export const SERVER_EVENTS = {
   NOTE_REMOVED:      'note:removed',
   SESSION_READY:     'session:ready',
   PIP_RESOLVED:      'pip:resolved',
+  ATONE_LIST:        'atone:list',
 };
 
 // ── World effects ─────────────────────────────────────────────────────────────

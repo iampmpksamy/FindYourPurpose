@@ -1,0 +1,9 @@
+{
+  "about": "How a player wins back a character who has withdrawn (FRACTURED). 'steps' are things to do with E at a place in the world; 'sit' means sitting quietly beside the character. Read by server/game/Atonement.js.",
+  "mira":   { "steps": [ { "kind": "apple", "x": 3.4, "z": -33.6 }, { "kind": "apple", "x": 1.6, "z": -34.6 }, { "kind": "apple", "x": 2.6, "z": -30.4 } ] },
+  "dorian": { "steps": [ { "kind": "look", "x": 30.6, "z": 0.9 }, { "kind": "look", "x": 32.7, "z": 3.6 }, { "kind": "look", "x": 32.6, "z": 6.7 } ] },
+  "sable":  { "ordered": true, "steps": [ { "kind": "letter", "x": -5.5, "z": 15 }, { "kind": "place", "x": 64.4, "z": 30 } ] },
+  "herald": { "steps": [ { "kind": "paper", "x": 20.5, "z": 69 }, { "kind": "paper", "x": 31, "z": 64.5 }, { "kind": "paper", "x": 34, "z": 74 }, { "kind": "paper", "x": 22, "z": 79 } ] },
+  "kael":   { "sit": true },
+  "pip":    { "sit": true }
+}

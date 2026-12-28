@@ -43,13 +43,6 @@
               { "type": "choice_flag", "flag": "mira_dismissed_at_vulnerable" }
             ]
           }
-        },
-        "FRACTURED": {
-          "to_CLOSED": {
-            "conditions": [
-              { "type": "atonement_action", "action": "helped_village_member" }
-            ]
-          }
         }
       },
       "relay_to": ["sable"],
@@ -93,13 +86,6 @@
               { "type": "interaction_count", "operator": ">=", "value": 5 }
             ]
           }
-        },
-        "FRACTURED": {
-          "to_CLOSED": {
-            "conditions": [
-              { "type": "atonement_action", "action": "admired_dorian_structure" }
-            ]
-          }
         }
       },
       "relay_to": ["sable"],
@@ -135,13 +121,6 @@
               { "type": "interaction_count", "operator": ">=", "value": 1 }
             ]
           }
-        },
-        "FRACTURED": {
-          "to_OPEN": {
-            "conditions": [
-              { "type": "atonement_action", "action": "delivered_a_message_for_sable" }
-            ]
-          }
         }
       },
       "relay_receives_from": ["mira", "dorian", "herald", "kael"],
@@ -174,13 +153,6 @@
           "to_OPEN": {
             "conditions": [
               { "type": "interaction_count", "operator": ">=", "value": 1 }
-            ]
-          }
-        },
-        "FRACTURED": {
-          "to_OPEN": {
-            "conditions": [
-              { "type": "atonement_action", "action": "organized_herald_papers" }
             ]
           }
         }

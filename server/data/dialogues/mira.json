@@ -176,7 +176,7 @@
           "flags_set": [],
           "world_effect": null,
           "inner_voice_trigger": null,
-          "npc_response": "I hear you. I'll need a little time. Come back."
+          "npc_response": "I hear you. Hearing isn't enough, though. Someone spilled their apples in the square, and everyone is stepping around them. Start there."
         },
         {
           "id": "B",
@@ -187,6 +187,45 @@
           "world_effect": "wind_picks_up",
           "inner_voice_trigger": null,
           "npc_response": null
+        }
+      ]
+    },
+    {
+      "id": "mira_forgiven",
+      "trigger": "after_atonement",
+      "required_state": "OPEN",
+      "prompt": "They told me someone picked up every last apple and didn't wait to be thanked. I hoped it was you.",
+      "npc_preamble": "Mira's lamp is burning at its full height again.",
+      "choices": [
+        {
+          "id": "A",
+          "text": "I wanted to make it right.",
+          "axes_delta": { "Integration": 2 },
+          "trust_delta": 2,
+          "flags_set": ["mira_reconciled"],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": "Sorry is a word. That was a deed. Come in, the gate's open."
+        },
+        {
+          "id": "B",
+          "text": "They needed a hand.",
+          "axes_delta": { "Connection": 2 },
+          "trust_delta": 2,
+          "flags_set": ["mira_reconciled"],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": "They did. So did I, a little. I'm glad you're back."
+        },
+        {
+          "id": "C",
+          "text": "[Nod]",
+          "axes_delta": { "Reflection": 1 },
+          "trust_delta": 2,
+          "flags_set": ["mira_reconciled"],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": "You never did waste words. All right. We're all right."
         }
       ]
     }
