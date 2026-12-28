@@ -87,6 +87,9 @@ class PlayerSession {
     this.pathsTaken         = [];      // ['forest', 'village', 'tower']
     this.locationsVisited   = new Set();
     this.playerInteractions = 0;       // count of proximity events with other players
+    this.pipFall            = null;    // null (not yet) | 'helped' | 'ignored'
+    this.pipFellAt          = null;    // while Pip is on the ground
+    this.pipTimer           = null;
     this.mirrorMomentDone   = false;
     this.purposeRevealed    = false;   // role locked in, statement generated
     this.purposeStatement   = null;    // the generated reveal, kept so it is never lost
@@ -229,6 +232,7 @@ class PlayerSession {
       pathsTaken:         this.pathsTaken,
       locationsVisited:   [...this.locationsVisited],
       playerInteractions: this.playerInteractions,
+      pipFall:            this.pipFall,
       mirrorMomentDone:   this.mirrorMomentDone,
       activeSessionMs:    this.getActiveSessionMs(),
       totalPlaytimeMs:    this.getTotalPlaytimeMs(),
@@ -249,7 +253,7 @@ class PlayerSession {
 
     for (const key of [
       'playerName', 'displayName', 'role', 'roleLocked', 'roleLockedAt', 'roleLockWindowOpen',
-      'behaviorLog', 'lastVoiceFiredAt', 'pathsTaken', 'playerInteractions', 'mirrorMomentDone',
+      'behaviorLog', 'lastVoiceFiredAt', 'pathsTaken', 'playerInteractions', 'pipFall', 'mirrorMomentDone',
       'auraColor', 'purposeRevealed', 'purposeStatement', 'purposeSeen',
     ]) {
       if (saved[key] !== undefined) this[key] = saved[key];

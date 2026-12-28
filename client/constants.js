@@ -54,6 +54,7 @@ export const CLIENT_EVENTS = {
   PROXIMITY_EMOTE:  'player:emote',
   NEAR_PLAYER:      'player:near_player',
   REACH_LOCATION:   'player:reach_location',
+  PIP_FALL:         'pip:fall',
 };
 
 // ── Server → Client events ────────────────────────────────────────────────────
@@ -72,6 +73,7 @@ export const SERVER_EVENTS = {
   NOTE_PLACED:       'note:placed',
   EMOTE_RECEIVED:    'player:emote_received',
   SESSION_READY:     'session:ready',
+  PIP_RESOLVED:      'pip:resolved',
 };
 
 // ── World effects ─────────────────────────────────────────────────────────────
@@ -83,6 +85,7 @@ export const WORLD_EFFECTS = {
   FLOWERS_BLOOM:        'flowers_bloom',
   MIRA_TILTS_HEAD:      'mira_tilts_head',
   FOREST_CRYING_LOUDER: 'forest_crying_louder',
+  PANORAMIC_VIEW:       'panoramic_view_unlock',
 };
 
 // ── Emote types ───────────────────────────────────────────────────────────────
@@ -110,9 +113,9 @@ export const NPC_VISUALS = {
 export const NPC_POSITIONS = {
   mira:   { x: 0,   y: 0, z: -12 },
   dorian: { x: 22,  y: 0, z: 5   },
-  sable:  null,                         // wandering — spawns dynamically
-  herald: { x: -30, y: 0, z: 40  },
-  kael:   { x: -28, y: 0, z: 50  },
+  sable:  null,                         // wandering — see SABLE_ROUTE in world/layout.js
+  herald: { x: 23.5, y: 0, z: 66 },
+  kael:   { x: 6.4, y: 0, z: 84.5 },
   pip:    { x: 3,   y: 0, z: -8  },
 };
 

@@ -11,6 +11,7 @@ const dialogueFiles  = {
   sable:  require('../data/dialogues/sable.json'),
   herald: require('../data/dialogues/herald.json'),
   kael:   require('../data/dialogues/kael.json'),
+  pip:    require('../data/dialogues/pip.json'),
 };
 
 /** npcs.json keys transitions as "to_OPEN"; the state itself is "OPEN" */
@@ -103,6 +104,9 @@ class NPCStateMachine {
     if (choice.trust_delta) {
       session.adjustNPCTrust(npcId, choice.trust_delta);
     }
+
+    // Answers that count toward a condition (e.g. Pip's questions)
+    if (choice.log_event) session.logEvent(choice.log_event, { npcId, dialogueId });
 
     // Increment interaction count
     session.incrementNPCInteraction(npcId);

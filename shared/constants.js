@@ -55,6 +55,7 @@ const CLIENT_EVENTS = {
   PROXIMITY_EMOTE:   "player:emote",
   NEAR_PLAYER:       "player:near_player",
   REACH_LOCATION:    "player:reach_location",
+  PIP_FALL:         "pip:fall",
 };
 
 // ─── Server → Client events ───────────────────────────────────────────────────
@@ -72,6 +73,7 @@ const SERVER_EVENTS = {
   PLAYER_ROLE_SET:   "player:roleSet",
   EMOTE_RECEIVED:    "player:emote_received",
   SESSION_READY:     "session:ready",      // private: player token + restored purpose
+  PIP_RESOLVED:      "pip:resolved",
 };
 
 // ─── World effects ────────────────────────────────────────────────────────────
@@ -83,6 +85,7 @@ const WORLD_EFFECTS = {
   FLOWERS_BLOOM:        "flowers_bloom",
   MIRA_TILTS_HEAD:      "mira_tilts_head",
   FOREST_CRYING_LOUDER: "forest_crying_louder",
+  PANORAMIC_VIEW:       "panoramic_view_unlock",
 };
 
 // ─── Emote types (player-to-player) ──────────────────────────────────────────
@@ -101,6 +104,7 @@ const THRESHOLDS = {
   NOTE_MAX_CHARS:           80,
   NOTE_TTL_MS:              24 * 60 * 60 * 1000, // 24 hours
   NPC_DISMISS_COUNT:        3,    // clicks away before FRACTURED
+  PIP_HELP_WINDOW_MS:       8 * 1000,         // time to stop for Pip after the fall
   NPC_RETURN_TRUST_BONUS:   2,    // trust on 2nd visit
   SESSION_RESUME_MS:        10 * 60 * 1000,  // back within 10 min = same session
   SESSION_SABLE_SEEK_MS:    60 * 60 * 1000,  // 60 min → Sable seeks player

@@ -157,7 +157,7 @@
       "name": "The Herald",
       "archetype": "The Scholar Without a Name",
       "core_emotion": "Confusion",
-      "location": { "scene": "tower_base_library", "world_pos": { "x": -30, "y": 0, "z": 40 } },
+      "location": { "scene": "tower_base_library", "world_pos": { "x": 23.5, "y": 0, "z": 66 } },
       "aura_color": "#2D7D7D",
       "initial_state": "OPEN",
       "state_transitions": {
@@ -196,7 +196,7 @@
       "name": "Kael",
       "archetype": "The Exile on the Tower Steps",
       "core_emotion": "Ambition",
-      "location": { "scene": "tower_steps", "world_pos": { "x": -28, "y": 0, "z": 50 } },
+      "location": { "scene": "tower_steps", "world_pos": { "x": 6.4, "y": 0, "z": 84.5 } },
       "aura_color": "#0D1B2A",
       "initial_state": "CLOSED",
       "state_transitions": {
@@ -247,8 +247,10 @@
         "CLOSED": {
           "to_OPEN": {
             "conditions": [
-              { "type": "player_helped_pip_fall", "value": true }
-            ]
+              { "type": "player_helped_pip_fall", "value": true },
+              { "type": "choice_flag", "flag": "pip_came_back" }
+            ],
+            "condition_logic": "OR"
           }
         },
         "OPEN": {

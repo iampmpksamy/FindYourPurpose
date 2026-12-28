@@ -11,12 +11,33 @@ export class InputManager {
     this.mouseX     = window.innerWidth  / 2;
     this.mouseY     = window.innerHeight / 2;
 
+    this._look      = { x: 0, y: 0, zoom: 0 };
+
     window.addEventListener('keydown',   e => this._onKeyDown(e));
     window.addEventListener('keyup',     e => this._keys.delete(e.code));
-    window.addEventListener('mousemove', e => {
+    window.addEventListener('pointerdown', e => { this._dragging = e.target.id === 'game-canvas'; });
+    window.addEventListener('pointerup',   () => { this._dragging = false; });
+    window.addEventListener('wheel',       e => { this._look.zoom += e.deltaY; }, { passive: true });
+    window.addEventListener('blur',      () => this._keys.clear()); // no key stays stuck
+    window.addEventListener('pointermove', e => {
+      if (e.buttons && this._dragging) {
+        this._look.x += e.movementX;
+        this._look.y += e.movementY;
+      }
       this.mouseX = e.clientX;
       this.mouseY = e.clientY;
     });
+  }
+
+  /** Mouse travel while dragging, and wheel travel, since the last call */
+  consumeLook() {
+    const look = this._look;
+    this._look = { x: 0, y: 0, zoom: 0 };
+    return look;
+  }
+
+  isRunning() {
+    return this._keys.has('ShiftLeft') || this._keys.has('ShiftRight');
   }
 
   _onKeyDown(e) {

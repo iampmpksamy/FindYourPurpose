@@ -41,6 +41,7 @@ export class WorldEffectSystem {
       case WORLD_EFFECTS.FLOWERS_BLOOM:        this._flowersBloom(position);      break;
       case WORLD_EFFECTS.MIRA_TILTS_HEAD:      this._miraTiltsHead();             break;
       case WORLD_EFFECTS.FOREST_CRYING_LOUDER: this._forestCryingLouder();        break;
+      case WORLD_EFFECTS.PANORAMIC_VIEW:       this._getAtmosphereSystem()?.clearFog(20000); break;
       default: break;
     }
   }

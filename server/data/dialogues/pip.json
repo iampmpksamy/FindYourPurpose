@@ -1,0 +1,208 @@
+{
+  "npc_id": "pip",
+  "dialogues": [
+    {
+      "id": "pip_alone",
+      "trigger": "player_approaches_pip",
+      "required_state": "CLOSED",
+      "prompt": "I got up by myself. I'm good at that.",
+      "npc_preamble": "Pip is brushing dirt off both knees, very carefully, so there is something to look at that isn't you.",
+      "choices": [
+        {
+          "id": "A",
+          "text": "I saw you fall. I should have stopped.",
+          "axes_delta": { "Connection": 1, "Integration": 2 },
+          "trust_delta": 2,
+          "flags_set": ["pip_came_back"],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": "Most people don't come back to say that. They just walk a different way next time."
+        },
+        {
+          "id": "B",
+          "text": "Are you hurt?",
+          "axes_delta": { "Connection": 2 },
+          "trust_delta": 2,
+          "flags_set": ["pip_came_back"],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": "Only a bit. It's better when somebody asks. I don't know why that works, but it does."
+        },
+        {
+          "id": "C",
+          "text": "You're tough.",
+          "axes_delta": { "Expansion": 1 },
+          "trust_delta": 0,
+          "flags_set": [],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": "That's what people say when they don't want to sit down."
+        }
+      ]
+    },
+    {
+      "id": "pip_helped_up",
+      "trigger": "player_approaches_pip",
+      "required_state": "OPEN",
+      "prompt": "You stopped! People mostly look first, to see if somebody else is going to. Do you want to play? It's a question game. There isn't a way to win.",
+      "npc_preamble": "A small hand takes yours, then lets go very fast, as if it was only borrowing it.",
+      "choices": [
+        {
+          "id": "A",
+          "text": "I'd like that.",
+          "axes_delta": { "Connection": 2 },
+          "trust_delta": 2,
+          "flags_set": ["pip_met"],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": "Okay. I have to think of a good one. Don't go anywhere."
+        },
+        {
+          "id": "B",
+          "text": "What happens if nobody wins?",
+          "axes_delta": { "Reflection": 1 },
+          "trust_delta": 1,
+          "flags_set": ["pip_met"],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": "Then it doesn't have to stop. That's the best part."
+        },
+        {
+          "id": "C",
+          "text": "Maybe later. Are you all right?",
+          "axes_delta": { "Connection": 1, "Integration": 1 },
+          "trust_delta": 1,
+          "flags_set": ["pip_met"],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": "I'm all right. Later is fine. I'm always here later."
+        }
+      ]
+    },
+    {
+      "id": "pip_question_memories",
+      "trigger": "player_approaches_pip",
+      "required_state": "OPEN",
+      "required_flags": ["pip_met"],
+      "prompt": "If you could only keep three memories from your whole life, which ones would you keep?",
+      "npc_preamble": "Pip holds up three fingers and checks them, to be sure it's the right number.",
+      "choices": [
+        {
+          "id": "A",
+          "text": "The ones with people I love in them.",
+          "axes_delta": { "Connection": 2 },
+          "trust_delta": 2,
+          "flags_set": ["pip_question_1"],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": "Then you'd have to choose which people. That's the hard part. I didn't think of that when I made it up.",
+          "log_event": "pip_question_answered"
+        },
+        {
+          "id": "B",
+          "text": "The ones where I changed.",
+          "axes_delta": { "Reflection": 2 },
+          "trust_delta": 2,
+          "flags_set": ["pip_question_1"],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": "So you'd remember turning into you, but not what you turned from. That's a funny way to keep a person.",
+          "log_event": "pip_question_answered"
+        },
+        {
+          "id": "C",
+          "text": "I'd keep an ordinary day. Just one, three times.",
+          "axes_delta": { "Integration": 2 },
+          "trust_delta": 3,
+          "flags_set": ["pip_question_1"],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": "Oh. That's cheating. I like it.",
+          "log_event": "pip_question_answered"
+        }
+      ]
+    },
+    {
+      "id": "pip_question_brave",
+      "trigger": "player_approaches_pip",
+      "required_state": "OPEN",
+      "required_flags": ["pip_met", "pip_question_1"],
+      "prompt": "What's the bravest thing you ever did that no one saw?",
+      "npc_preamble": "Pip asks this one more quietly, and looks at the gate while asking.",
+      "choices": [
+        {
+          "id": "A",
+          "text": "I told the truth when it would have been easy not to.",
+          "axes_delta": { "Integration": 2 },
+          "trust_delta": 2,
+          "flags_set": ["pip_question_2"],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": "And nobody clapped. That's how you know it was a real one.",
+          "log_event": "pip_question_answered"
+        },
+        {
+          "id": "B",
+          "text": "I kept going on a day I didn't want to.",
+          "axes_delta": { "Reflection": 2 },
+          "trust_delta": 3,
+          "flags_set": ["pip_question_2"],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": "I do that one too. I didn't know it counted.",
+          "log_event": "pip_question_answered"
+        },
+        {
+          "id": "C",
+          "text": "I'm not sure I've done it yet.",
+          "axes_delta": { "Expansion": 2 },
+          "trust_delta": 2,
+          "flags_set": ["pip_question_2"],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": "That's okay. If you had, I wouldn't have seen it anyway.",
+          "log_event": "pip_question_answered"
+        }
+      ]
+    },
+    {
+      "id": "pip_waiting",
+      "trigger": "player_approaches_pip",
+      "required_state": "VULNERABLE",
+      "prompt": "I've been here longer than anyone. Nobody sent me. It's only that nobody came to take me home. Do you think they're still looking?",
+      "npc_preamble": "Pip has stopped fidgeting. It makes them look even smaller.",
+      "choices": [
+        {
+          "id": "A",
+          "text": "I don't know. But I'm here now.",
+          "axes_delta": { "Connection": 3 },
+          "trust_delta": 4,
+          "flags_set": ["pip_heard"],
+          "world_effect": "warmth_filter",
+          "inner_voice_trigger": null,
+          "npc_response": "You didn't say yes just to be nice. Okay. Now is good. Now is quite a lot, actually."
+        },
+        {
+          "id": "B",
+          "text": "I think someone misses you every day.",
+          "axes_delta": { "Connection": 2, "Integration": 1 },
+          "trust_delta": 3,
+          "flags_set": ["pip_heard"],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": "Then they and me are doing the same thing. That's a bit like being together."
+        },
+        {
+          "id": "C",
+          "text": "[Sit down next to Pip]",
+          "axes_delta": { "Integration": 3 },
+          "trust_delta": 4,
+          "flags_set": ["pip_heard"],
+          "world_effect": "warmth_filter",
+          "inner_voice_trigger": null,
+          "npc_response": "... You can stay as long as you want. You don't have to do a question."
+        }
+      ]
+    }
+  ]
+}
