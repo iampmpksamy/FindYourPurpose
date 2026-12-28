@@ -194,7 +194,7 @@ class BehaviorEngine {
   // ─── Helpers ────────────────────────────────────────────────────────────────
 
   _applyPlayerEffect(session, effect) {
-    if (effect.type === 'depth_level_set')    session.depthLevel = effect.value;
+    if (effect.type === 'depth_level_set')    session.depthLevel = Math.max(session.depthLevel, effect.value);
     if (effect.type === 'role_lock_window_open') session.roleLockWindowOpen = true;
     if (effect.type === 'role_lock')          { /* handled by _checkRoleLock */ }
   }

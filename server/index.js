@@ -14,6 +14,7 @@ const BehaviorEngine  = require('./game/BehaviorEngine');
 const NPCStateMachine = require('./game/NPCStateMachine');
 const InnerVoiceManager = require('./game/InnerVoiceManager');
 const AtmosphereEngine  = require('./game/AtmosphereEngine');
+const ProgressStore     = require('./game/ProgressStore');
 
 // ─── Setup ────────────────────────────────────────────────────────────────────
 
@@ -30,6 +31,10 @@ app.use(express.static(path.join(__dirname, '../client')));
 /** @type {Map<string, PlayerSession>} socketId → session */
 const sessions = new Map();
 
+/** @type {Map<string, string>} player token → socketId currently playing as them */
+const activeTokens = new Map();
+
+const progressStore   = new ProgressStore(process.env.DATA_DIR || path.join(__dirname, '../data/players'));
 const behaviorEngine  = new BehaviorEngine(io);
 const npcMachine      = new NPCStateMachine();
 const atmosphereEngine = new AtmosphereEngine(io, sessions);
@@ -58,6 +63,48 @@ function onEvent(socket, event, handler) {
       console.error(`[Socket] Error handling "${event}" from ${socket.id}:`, err);
     }
   });
+}
+
+// ─── Progress ─────────────────────────────────────────────────────────────────
+
+function saveProgress(session) {
+  if (session.token && session.hasProgress()) progressStore.save(session.token, session.toJSON());
+}
+
+/**
+ * Creates the session for a new connection, restoring saved progress if the
+ * browser sent a known token. A player can only be connected once: a newer
+ * connection takes over from the older one.
+ */
+function openSession(socket) {
+  const session = new PlayerSession(socket.id, socket.id);
+  const sent    = socket.handshake.auth?.token;
+  const token   = ProgressStore.isValidToken(sent) ? sent : ProgressStore.createToken();
+
+  const previousId = activeTokens.get(token);
+  const previous   = sessions.get(previousId);
+  if (previous) {
+    saveProgress(previous);
+    previous.token = null; // it must not overwrite the newer connection's save
+    io.sockets.sockets.get(previousId)?.disconnect(true);
+  }
+
+  const saved = progressStore.load(token);
+  if (saved) {
+    try {
+      if (session.restore(saved)) console.log(`[Progress] Restored progress for ${socket.id}`);
+      else console.error('[Progress] Save has an unknown version, starting fresh without saving');
+      session.token = saved.version === session.toJSON().version ? token : null;
+    } catch (err) {
+      console.error('[Progress] Could not restore a save, starting fresh without saving:', err);
+      return { session: new PlayerSession(socket.id, socket.id), token };
+    }
+  } else {
+    session.token = token;
+  }
+
+  activeTokens.set(token, socket.id);
+  return { session, token };
 }
 
 // ─── Session timers ───────────────────────────────────────────────────────────
@@ -95,6 +142,8 @@ function startSessionTimer(session, socket) {
       const result = behaviorEngine.process(session, event, meta);
       handleEngineResult(socket, session, result);
     }
+
+    saveProgress(session);
   }, 30_000);
 
   return timer;
@@ -105,8 +154,13 @@ function startSessionTimer(session, socket) {
 io.on('connection', (socket) => {
   console.log(`[Socket] Connected: ${socket.id}`);
 
-  const session = new PlayerSession(socket.id, socket.id);
+  const { session, token } = openSession(socket);
   sessions.set(socket.id, session);
+
+  socket.emit(SERVER_EVENTS.SESSION_READY, {
+    token,
+    purpose: session.purposeSeen ? session.purposeStatement : null,
+  });
 
   const sessionTimer = startSessionTimer(session, socket);
 
@@ -133,6 +187,16 @@ io.on('connection', (socket) => {
     playerId: session.playerId,
     position: session.position,
   });
+  if (session.auraColor) {
+    socket.broadcast.emit(SERVER_EVENTS.PLAYER_ROLE_SET, {
+      playerId: session.playerId, role: session.role, auraColor: session.auraColor,
+    });
+  }
+
+  // They left between earning their purpose and seeing it. Wait out the intro.
+  if (session.purposeRevealed && !session.purposeSeen) {
+    schedulePurposeReveal(socket, session, 15_000);
+  }
 
   // ── Player name ────────────────────────────────────────────────────────────
   // Client emits this once immediately after connect.
@@ -320,6 +384,8 @@ io.on('connection', (socket) => {
   // ── Disconnect ─────────────────────────────────────────────────────────────
   socket.on('disconnect', () => {
     clearInterval(sessionTimer);
+    saveProgress(session);
+    if (activeTokens.get(token) === socket.id) activeTokens.delete(token);
     sessions.delete(socket.id);
     io.emit(SERVER_EVENTS.PLAYER_LEFT, { playerId: session.playerId });
     console.log(`[Socket] Disconnected: ${socket.id}`);
@@ -386,7 +452,8 @@ function handleRoleLock(socket, session, lockResult) {
   const statement = behaviorEngine.generatePurposeStatement(session);
   if (!statement) return;
 
-  session.purposeRevealed = true;
+  session.purposeRevealed  = true;
+  session.purposeStatement = statement;
   session.auraColor = statement.auraColor; // so players who join later see it too
 
   // Emit role aura to all OTHER players
@@ -404,9 +471,27 @@ function handleRoleLock(socket, session, lockResult) {
   }
 
   // Delay reveal slightly so Inner Voice plays first
+  schedulePurposeReveal(socket, session, 8000);
+  saveProgress(session);
+}
+
+function schedulePurposeReveal(socket, session, delayMs) {
   setTimeout(() => {
-    socket.emit(SERVER_EVENTS.PURPOSE_REVEAL, statement);
-  }, 8000);
+    if (!socket.connected) return; // shown on their next visit instead
+    socket.emit(SERVER_EVENTS.PURPOSE_REVEAL, session.purposeStatement);
+    session.purposeSeen = true;
+    saveProgress(session);
+  }, delayMs);
+}
+
+// ─── Shutdown ─────────────────────────────────────────────────────────────────
+
+for (const signal of ['SIGINT', 'SIGTERM']) {
+  process.on(signal, () => {
+    for (const session of sessions.values()) saveProgress(session);
+    console.log(`[Server] ${signal}: progress saved, shutting down`);
+    process.exit(0);
+  });
 }
 
 // ─── Start ────────────────────────────────────────────────────────────────────

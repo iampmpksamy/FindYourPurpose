@@ -71,6 +71,7 @@ export const SERVER_EVENTS = {
   PLAYER_ROLE_SET:   'player:roleSet',
   NOTE_PLACED:       'note:placed',
   EMOTE_RECEIVED:    'player:emote_received',
+  SESSION_READY:     'session:ready',
 };
 
 // ── World effects ─────────────────────────────────────────────────────────────
