@@ -23,6 +23,7 @@ import { SABLE_ROUTE, NILA_WAY_IN, TOWER, VILLAGE, FOREST, LAKE, smoothstep } fr
 import { GameMenu }             from './ui/GameMenu.js';
 import { NoteUI }               from './ui/NoteUI.js';
 import { EmoteBar }             from './ui/EmoteBar.js';
+import { startPlayerCount }     from './ui/PlayerCount.js';
 import { TouchControls, isTouch } from './ui/TouchControls.js';
 import { MeshBuilder, solidMaterial } from './world/MeshBuilder.js';
 import { Keepsakes }            from './world/Keepsakes.js';
@@ -867,6 +868,7 @@ function startCinematicIntro(onComplete) {
 // ─────────────────────────────────────────────────────────────────────────────
 
 async function boot() {
+  startPlayerCount();
   if (isTouch()) {
     sunLight.shadow.mapSize.setScalar(1024);
     setDetail(1); // phones start lighter; watchFrameRate goes further if needed

@@ -63,9 +63,13 @@ class ProgressStore {
     }
   }
 
+  /** Names a player without giving away their token */
+  static idOf(token) {
+    return crypto.createHash('sha256').update(token).digest('hex');
+  }
+
   _file(token) {
-    const name = crypto.createHash('sha256').update(token).digest('hex');
-    return path.join(this.dir, `${name}.json`);
+    return path.join(this.dir, `${ProgressStore.idOf(token)}.json`);
   }
 }
 

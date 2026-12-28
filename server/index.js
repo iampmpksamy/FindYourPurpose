@@ -17,6 +17,7 @@ const AtmosphereEngine  = require('./game/AtmosphereEngine');
 const ProgressStore     = require('./game/ProgressStore');
 const Localizer         = require('./game/Localizer');
 const NoteStore         = require('./game/NoteStore');
+const PlayerCount       = require('./game/PlayerCount');
 const Atonement         = require('./game/Atonement');
 
 // ─── Setup ────────────────────────────────────────────────────────────────────
@@ -63,11 +64,18 @@ const activeTokens = new Map();
 const DATA_DIR        = process.env.DATA_DIR || path.join(__dirname, '../data/players');
 const progressStore   = new ProgressStore(DATA_DIR);
 const noteStore       = new NoteStore(DATA_DIR);
+const playerCount     = new PlayerCount(DATA_DIR);
 const behaviorEngine  = new BehaviorEngine(io);
 const npcMachine      = new NPCStateMachine();
 const atmosphereEngine = new AtmosphereEngine(io, sessions);
 
 atmosphereEngine.start();
+
+/** How many people are playing now, played today, and have ever played */
+app.get('/stats', (req, res) => {
+  const online = [...sessions.values()].filter((s) => s.entered).length;
+  res.set('Cache-Control', 'private, no-cache').json({ online, ...playerCount.get() });
+});
 
 // ─── Payload validation ───────────────────────────────────────────────────────
 // Everything a client sends is untrusted. An exception inside a socket handler
@@ -273,6 +281,10 @@ io.on('connection', (socket) => {
   onEvent(socket, CLIENT_EVENTS.PLAYER_SET_NAME, (data) => {
     if (Localizer.isLanguage(data.language)) session.language = data.language;
     if (!data.name) return;
+    if (!session.entered) { // past the start screen: this is a player, not just an open page
+      session.entered = true;
+      playerCount.add(ProgressStore.idOf(token));
+    }
     const name = String(data.name).trim().slice(0, 24) || 'Stranger';
     session.playerName = name;
     console.log(`[Session] ${socket.id} → name: "${name}"`);
