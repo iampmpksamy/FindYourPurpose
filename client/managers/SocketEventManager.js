@@ -5,6 +5,8 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { CLIENT_EVENTS, SERVER_EVENTS } from '../constants.js';
+import { getSetting, onSettingChange } from '../settings.js';
+import { t } from '../i18n.js';
 
 // The token lets the server recognise a returning player. It is a secret, like
 // a password: never log it or show it. Storage can be blocked by the browser;
@@ -60,14 +62,20 @@ export class SocketEventManager {
     this._socket.on('connect', () => {
       console.log('[Socket] Connected:', this._socket.id);
       // Send name on first connect (server stores via session)
-      this._socket.emit(CLIENT_EVENTS.PLAYER_SET_NAME, { name: this._playerName });
+      this._socket.emit(CLIENT_EVENTS.PLAYER_SET_NAME, { name: this._playerName, language: getSetting('language') });
     });
 
     this._socket.on('disconnect', (reason) => {
       window.__game?.clearRemotePlayers?.(); // the server re-sends everyone on reconnect
       if (reason === 'io server disconnect') {
-        window.__game?.addNotification?.('your journey continues in another window');
+        window.__game?.addNotification?.(t('note.replaced'));
       }
+    });
+
+    onSettingChange((key, value) => {
+      if (key !== 'language') return;
+      this._socket.emit(CLIENT_EVENTS.SET_LANGUAGE, { language: value });
+      if (this._purpose) this._showBadge();
     });
 
     // Listen for dialogue dismiss events from DialogueUI
@@ -172,11 +180,15 @@ export class SocketEventManager {
   /** Aura and identity badge — on reveal, and again when a player returns */
   _applyPurpose(purpose) {
     window.__game?.revealPlayerAura?.(purpose.auraColor);
+    this._purpose = purpose;
+    this._showBadge();
+  }
+
+  _showBadge() {
     const badge = document.getElementById('player-role-badge');
-    if (badge) {
-      badge.textContent = purpose.display?.toUpperCase() || '';
-      badge.classList.add('revealed');
-    }
+    if (!badge) return;
+    badge.textContent = t(`role.${this._purpose.role}`).toUpperCase();
+    badge.classList.add('revealed');
   }
 
   // ── Client → Server emits ─────────────────────────────────────────────────

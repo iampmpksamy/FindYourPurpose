@@ -11,14 +11,17 @@
 //  · Pressing 1, 2, 3 selects choices once they've finished appearing.
 // ─────────────────────────────────────────────────────────────────────────────
 
-// NPC name display + aura color — matches npcs.json aura_color values
+import { t, letters } from '../i18n.js';
+import { voice } from '../audio/Voice.js';
+
+// Aura colors — match npcs.json aura_color values. Names come from i18n.js.
 const NPC_LABEL = {
-  mira:   { name: 'Mira',        color: '#C97B84' },
-  dorian: { name: 'Dorian',      color: '#4a6fa5' },
-  sable:  { name: 'Sable',       color: '#5A8C6E' },
-  herald: { name: 'The Herald',  color: '#2D7D7D' },
-  kael:   { name: 'Kael',        color: '#8090a0' },
-  pip:    { name: 'Pip',         color: '#F0DFA0' },
+  mira:   { color: '#C97B84' },
+  dorian: { color: '#4a6fa5' },
+  sable:  { color: '#5A8C6E' },
+  herald: { color: '#2D7D7D' },
+  kael:   { color: '#8090a0' },
+  pip:    { color: '#F0DFA0' },
 };
 
 const TYPE_SPEED_PREAMBLE = 22; // ms/char — preamble (italic context)
@@ -101,9 +104,9 @@ export class DialogueUI {
     this._visible        = true;
 
     // Speaker name + aura tint
-    const meta = NPC_LABEL[npcId] || { name: npcId, color: '#aaaaaa' };
-    this._speakerEl.textContent = meta.name.toUpperCase();
-    this._speakerEl.style.color = meta.color + 'aa';
+    const meta = NPC_LABEL[npcId] || { color: '#aaaaaa' };
+    this._speakerEl.textContent = t(`npc.${npcId}`).toUpperCase();
+    this._speakerEl.style.color = `color-mix(in srgb, ${meta.color} 60%, white)`;
 
     // ── Slide-up entrance ────────────────────────────────────────────────────
     // Commit the "hidden" position (translateY 16px, opacity 0) via a forced
@@ -124,12 +127,14 @@ export class DialogueUI {
     if (preamble && preamble.trim()) {
       this._typewrite(this._preambleEl, preamble, TYPE_SPEED_PREAMBLE, () => {
         this._scheduleTimer(() => {
+          voice.speak(prompt, npcId);
           this._typewrite(this._textEl, prompt || '', TYPE_SPEED_PROMPT, () => {
             this._showChoices(choices || []);
           });
         }, 300);
       });
     } else {
+      voice.speak(prompt, npcId);
       this._typewrite(this._textEl, prompt || '', TYPE_SPEED_PROMPT, () => {
         this._showChoices(choices || []);
       });
@@ -143,6 +148,7 @@ export class DialogueUI {
     this._visible      = false;
     this._choicesReady = false;
 
+    voice.stop();
     this._clearAllTimers();
     window.removeEventListener('keydown', this._keyHandler);
 
@@ -180,11 +186,12 @@ export class DialogueUI {
 
   _typewrite(el, text, speed, onComplete) {
     el.textContent = '';
+    const parts = letters(text);
     let i = 0;
 
     const tick = () => {
-      if (i < text.length) {
-        el.textContent += text[i++];
+      if (i < parts.length) {
+        el.textContent += parts[i++];
         this._scheduleTimer(tick, speed);
       } else {
         onComplete?.();
@@ -214,7 +221,7 @@ export class DialogueUI {
   _showChoices(choices) {
     if (!choices.length) {
       // No choices → brighten the dismiss hint so it's the obvious action
-      this._dismissEl.style.color = 'rgba(255,248,235,0.28)';
+      this._dismissEl.style.color = 'rgba(255,248,235,0.85)';
       return;
     }
 

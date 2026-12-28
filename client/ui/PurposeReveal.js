@@ -20,6 +20,8 @@
 //   ∞    — Waits for keypress, then fades back to world
 // ─────────────────────────────────────────────────────────────────────────────
 
+import { voice } from '../audio/Voice.js';
+
 /** Convert 6-digit hex color to {r, g, b} integers */
 function hexToRGB(hex) {
   const h = hex.replace('#', '');
@@ -76,7 +78,10 @@ export class PurposeReveal {
     this._after(2000, () => this._archetypeEl.classList.add('shown'));
     this._after(3800, () => this._roleNameEl.classList.add('shown'));
     this._after(5000, () => this._bloomAura(auraColor));
-    this._after(6500, () => this._statementEl.classList.add('shown'));
+    this._after(6500, () => {
+      this._statementEl.classList.add('shown');
+      voice.speak(statement, 'inner');
+    });
     this._after(9000, () => {
       this._hintEl.classList.add('shown');
       this._listenForDismiss();
@@ -103,6 +108,7 @@ export class PurposeReveal {
   }
 
   _dismiss() {
+    voice.stop();
     if (this._keyHandler) {
       window.removeEventListener('keydown', this._keyHandler);
       this._keyHandler = null;

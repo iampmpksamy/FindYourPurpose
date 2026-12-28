@@ -19,7 +19,11 @@ import { NPCReactionSystem }    from './systems/NPCReactionSystem.js';
 import { CinematicIntro }       from './components/CinematicIntro.js';
 import { World }                from './world/World.js';
 import { Character, LOOKS, villagerLook } from './world/Character.js';
-import { SABLE_ROUTE, TOWER }   from './world/layout.js';
+import { SABLE_ROUTE, TOWER, VILLAGE, FOREST, LAKE, smoothstep } from './world/layout.js';
+import { GameMenu }             from './ui/GameMenu.js';
+import { Soundscape }           from './audio/Soundscape.js';
+import { voice }                from './audio/Voice.js';
+import { t }                    from './i18n.js';
 
 import { NPC_VISUALS, NPC_POSITIONS, THRESHOLDS } from './constants.js';
 
@@ -191,7 +195,8 @@ function buildNPCs() {
     const label = document.createElement('div');
     label.className  = 'npc-world-label hidden';
     label.dataset.id = id;
-    label.textContent = (id === 'herald') ? 'The Herald' : id.charAt(0).toUpperCase() + id.slice(1);
+    label.dataset.i18n = `npc.${id}`; // follows language changes
+    label.textContent  = t(`npc.${id}`);
     uiRoot.appendChild(label);
 
     npcObjects.set(id, {
@@ -245,7 +250,7 @@ function updatePip(delta) {
 
   if (pip.state === 'waiting' && socketManager.pipCanFall && playerInControl() && distance < 7.5) pip.state = 'running';
 
-  if (pip.state === 'running') {
+  if (pip.state === 'running' && playerInControl()) { // wait if the player is reading something
     pip.timer += delta;
     speed = 4.2;
     mesh.rotation.y = turnToward(mesh.rotation.y, Math.atan2(dx, dz), 0.2);
@@ -274,7 +279,7 @@ export function spawnRemotePlayer(playerId, position, silent = false) {
   character.root.position.copy(target);
   scene.add(character.root);
   remotePlayers.set(playerId, { character, mesh: character.root, target });
-  if (!silent) addNotification('someone arrived');
+  if (!silent) addNotification(t('note.arrived'));
 }
 
 export function moveRemotePlayer(playerId, position) {
@@ -297,7 +302,7 @@ export function despawnRemotePlayer(playerId) {
     scene.remove(p.mesh);
     p.character.dispose();
     remotePlayers.delete(playerId);
-    addNotification('someone left');
+    addNotification(t('note.left'));
   }
 }
 
@@ -362,6 +367,11 @@ const socketManager       = new SocketEventManager(uiManager, atmosphereSystem, 
 // Declared here, initialized in boot() once NPCs exist.
 let   npcReactionSystem   = null;
 
+const soundscape = new Soundscape();
+voice.onSpeaking = (on) => soundscape.setSpeaking(on);
+
+const menu = new GameMenu(() => playerInControl());
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Proximity & location tracking
 // ─────────────────────────────────────────────────────────────────────────────
@@ -402,7 +412,28 @@ function projectToScreen(worldPos) {
 
 /** False while a dialogue, inner voice, reveal or the intro has the player's attention */
 function playerInControl() {
-  return introDone && !uiManager.isLocked();
+  return introDone && !uiManager.isLocked() && !menu.isOpen();
+}
+
+let stride = 0;
+
+/** Tells the soundscape where the player is and when a foot lands */
+function updateSound(delta, speed) {
+  const { pos } = playerState;
+  const near = (place, inner, outer) => 1 - smoothstep(inner, outer, Math.hypot(pos.x - place.x, pos.z - place.z));
+  soundscape.update({
+    night:   sky.state.night,
+    village: near(VILLAGE, 14, 40),
+    forest:  near(FOREST, 18, 42),
+    water:   near(LAKE, 26, 44),
+    height:  smoothstep(TOWER.base + 2, TOWER.top, pos.y),
+  });
+  stride += speed * delta;
+  const length = speed > 6 ? 2.3 : 1.55;
+  if (stride > length) {
+    stride = 0;
+    soundscape.footstep(speed > 6);
+  }
 }
 
 function updateCamera(delta) {
@@ -492,6 +523,8 @@ function gameLoop(timestamp) {
     }
   }
 
+  updateSound(delta, actualSpeed);
+
   const { mesh: playerMesh } = playerState;
   playerMesh.position.x = playerState.pos.x;
   playerMesh.position.z = playerState.pos.z;
@@ -523,6 +556,7 @@ function gameLoop(timestamp) {
   for (const [id, obj] of npcObjects) {
     const { mesh, config } = obj;
     if (!mesh) continue;
+    if (id === 'pip' && pip.state === 'running') continue; // no talking until the fall has happened
 
     const dx   = playerState.pos.x - mesh.position.x;
     const dz   = playerState.pos.z - mesh.position.z;
@@ -613,12 +647,14 @@ function initNameEntry() {
     confirmed = true;
     nameInput.blur();      // hand the keyboard to the game
 
-    const name = nameInput.value.trim() || 'Stranger';
+    const name = nameInput.value.trim() || t('name.default');
     document.getElementById('player-name-display').textContent = name.toUpperCase();
 
     // Hide modal
     nameEntry.classList.add('hidden');
     setTimeout(() => nameEntry.remove(), 900);
+
+    soundscape.start(); // allowed here: the player just clicked or pressed Enter
 
     // Connect socket + start Three.js render loop
     socketManager.connect(name);
@@ -631,7 +667,8 @@ function initNameEntry() {
         // Cinematic complete — player is now free
         // Pip is waiting near the gate and will do the rest.
         introDone = true;
-        addNotification('drag to look around · shift to run');
+        addNotification(t('hint.start'));
+        menu.showButton();
       });
     }, 300);
   };
@@ -686,6 +723,7 @@ async function boot() {
     atm: atmosphereSystem,
     cameraOverride: false,       // ← CinematicIntro writes this
     revealPlayerAura,
+    soundscape,
     spawnRemotePlayer,
     moveRemotePlayer,
     despawnRemotePlayer,

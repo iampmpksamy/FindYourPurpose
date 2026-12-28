@@ -27,6 +27,7 @@ class PlayerSession {
     this.socketId     = socketId;
     this.playerName   = 'Stranger';    // Set by 'player:setName' event
     this.displayName  = 'New Arrival';
+    this.language     = 'en';          // Set by 'player:setName' and 'player:setLanguage'
     this.role         = null;
     this.roleLocked   = false;
     this.roleLockedAt = null;
@@ -185,15 +186,20 @@ class PlayerSession {
     if (this.behaviorLog.length > 500) this.behaviorLog.shift();
   }
 
-  /** Returns the most common behavior as a readable phrase (for Herald mirror moment) */
-  getTopBehaviorPattern() {
+  /** The event the player causes most often, if any */
+  getTopBehavior() {
     const counts = {};
     for (const entry of this.behaviorLog) {
       if (!BEHAVIOR_PHRASES[entry.event]) continue; // skip internal events
       counts[entry.event] = (counts[entry.event] || 0) + 1;
     }
     const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1]);
-    return BEHAVIOR_PHRASES[sorted[0]?.[0]] ?? 'explore without explanation';
+    return sorted[0]?.[0];
+  }
+
+  /** Returns the most common behavior as a readable phrase (for Herald mirror moment) */
+  getTopBehaviorPattern() {
+    return BEHAVIOR_PHRASES[this.getTopBehavior()] ?? 'explore without explanation';
   }
 
   // ── Saving and restoring ─────────────────────────────────────────────────────
@@ -212,6 +218,7 @@ class PlayerSession {
       savedAt:            now,
       playerName:         this.playerName,
       displayName:        this.displayName,
+      language:           this.language,
       role:               this.role,
       roleLocked:         this.roleLocked,
       roleLockedAt:       this.roleLockedAt,
@@ -252,7 +259,7 @@ class PlayerSession {
     const now = Date.now();
 
     for (const key of [
-      'playerName', 'displayName', 'role', 'roleLocked', 'roleLockedAt', 'roleLockWindowOpen',
+      'playerName', 'displayName', 'language', 'role', 'roleLocked', 'roleLockedAt', 'roleLockWindowOpen',
       'behaviorLog', 'lastVoiceFiredAt', 'pathsTaken', 'playerInteractions', 'pipFall', 'mirrorMomentDone',
       'auraColor', 'purposeRevealed', 'purposeStatement', 'purposeSeen',
     ]) {

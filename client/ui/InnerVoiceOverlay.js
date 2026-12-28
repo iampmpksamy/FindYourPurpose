@@ -13,6 +13,8 @@
 //    a reminder that it is still waiting.
 // ─────────────────────────────────────────────────────────────────────────────
 
+import { voice } from '../audio/Voice.js';
+
 const MS_PER_CHAR     = 48;    // reading-time ms per character
 const MIN_DISPLAY_MS  = 7000;  // always show for at least 7 s
 const DIM_DURATION_MS = 1400;  // time for background to reach full dimness
@@ -63,13 +65,16 @@ export class InnerVoiceOverlay {
         this._dimTimer = setTimeout(() => {
           if (this._cancelled) return;
           this._textEl.classList.add('revealed');
+          voice.speak(text, 'inner');
 
           // Step 4: auto-dismiss after reading time
           const readMs = Math.max(MIN_DISPLAY_MS, text.length * MS_PER_CHAR);
-          this._readTimer = setTimeout(() => {
+          const finish = () => {
             if (this._cancelled) return;
-            this._dismiss();
-          }, readMs);
+            if (voice.speaking) this._readTimer = setTimeout(finish, 400); // let the voice finish
+            else this._dismiss();
+          };
+          this._readTimer = setTimeout(finish, readMs);
         }, DIM_DURATION_MS);
       });
     });
@@ -79,6 +84,7 @@ export class InnerVoiceOverlay {
 
   cancel() {
     if (!this._active) return;
+    voice.stop();
     this._clearTimers();
     this._cancelled = true;
     this._active    = false;

@@ -31,9 +31,10 @@
 import * as THREE from 'three';
 import { timeline, animateValue, fadeTo, fadeIn, fadeOut, easeOut, easeInOut, TIMING } from '../utils/Transitions.js';
 
+import { t } from '../i18n.js';
+
 // ── Whisper copy ──────────────────────────────────────────────────────────────
-const WHISPER_1 = 'You have arrived.';
-const WHISPER_2 = 'The world does not yet know what to make of you.';
+// intro.1 and intro.2 in i18n.js
 
 // ── Camera positions ──────────────────────────────────────────────────────────
 // Player spawns at (0, 0, 0). Camera normally follows at CAM_OFFSET (0, 5.5, 11).
@@ -107,7 +108,7 @@ export class CinematicIntro {
       }
 
       .ci-line {
-        font-family: 'EB Garamond', Georgia, serif;
+        font-family: 'EB Garamond', 'Noto Serif Tamil', Georgia, serif;
         font-size: 1.08rem;
         font-style: italic;
         letter-spacing: 0.03em;
@@ -123,7 +124,7 @@ export class CinematicIntro {
         position: fixed;
         bottom: 32px;
         right: 36px;
-        font-family: 'Inter', sans-serif;
+        font-family: 'Inter', 'Noto Sans Tamil', sans-serif;
         font-size: 0.52rem;
         letter-spacing: 0.22em;
         text-transform: uppercase;
@@ -133,7 +134,7 @@ export class CinematicIntro {
         transition: color 0.6s ease;
       }
       #ci-skip-hint.visible {
-        color: rgba(255, 248, 235, 0.18);
+        color: rgba(255, 248, 235, 0.75);
       }
     `;
     document.head.appendChild(style);
@@ -163,7 +164,7 @@ export class CinematicIntro {
     // ── Skip hint ────────────────────────────────────────────────────────────────
     this._skipEl = document.createElement('div');
     this._skipEl.id = 'ci-skip-hint';
-    this._skipEl.textContent = 'any key to continue';
+    this._skipEl.textContent = t('intro.skip');
     document.body.appendChild(this._skipEl);
   }
 
@@ -188,8 +189,8 @@ export class CinematicIntro {
     }
 
     // Populate text content
-    this._line1El.textContent = WHISPER_1;
-    this._line2El.textContent = WHISPER_2;
+    this._line1El.textContent = t('intro.1');
+    this._line2El.textContent = t('intro.2');
 
     // ── Timeline ────────────────────────────────────────────────────────────────
     this._cancelTimeline = timeline([
