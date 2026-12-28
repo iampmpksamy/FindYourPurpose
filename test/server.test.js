@@ -180,3 +180,19 @@ test('notes and gestures between players', { timeout: 30_000 }, async (t) => {
   const res = await fetch(`http://127.0.0.1:${port}/main.js`);
   assert.equal(res.headers.get('cache-control'), 'no-cache');
 });
+
+test('pages from other websites cannot connect', { timeout: 20_000 }, async (t) => {
+  const { WebSocket } = require('../node_modules/ws');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fyp-'));
+  const port = await freePort();
+  const server = await startServer(port, dir);
+  t.after(() => { server.kill('SIGKILL'); fs.rmSync(dir, { recursive: true, force: true }); });
+  const connects = (origin) => new Promise((resolve) => {
+    const ws = new WebSocket(`ws://127.0.0.1:${port}/socket.io/?EIO=4&transport=websocket`, { origin });
+    ws.on('open', () => { ws.close(); resolve(true); });
+    ws.on('error', () => resolve(false));
+  });
+  assert.equal(await connects(`http://127.0.0.1:${port}`), true);
+  assert.equal(await connects(undefined), true);
+  for (const origin of ['https://evil.example', `http://127.0.0.1:${port}.evil.example`, 'null']) assert.equal(await connects(origin), false, origin);
+});

@@ -22,7 +22,26 @@ const NoteStore         = require('./game/NoteStore');
 
 const app    = express();
 const server = http.createServer(app);
+
+// Extra sites that may connect, e.g. ALLOWED_ORIGINS=https://a.example,https://b.example
+const ALLOWED_ORIGINS = new Set((process.env.ALLOWED_ORIGINS || '').split(',').map((o) => o.trim()).filter(Boolean));
+
+/**
+ * Only pages served by this game may connect. Browsers do not apply CORS to
+ * WebSockets, so the server has to compare the page's address itself.
+ * Requests without an Origin do not come from another website's page.
+ */
+function isOwnPage({ origin, host }) {
+  if (!origin || ALLOWED_ORIGINS.has(origin)) return true;
+  try { return new URL(origin).host === host; } catch { return false; }
+}
+
 const io     = new Server(server, {
+  allowRequest: (req, done) => {
+    const allowed = isOwnPage(req.headers);
+    if (!allowed) console.warn(`[Socket] Refused a page from ${String(req.headers.origin).slice(0, 100)} (this host is ${req.headers.host})`);
+    done(null, allowed);
+  },
   maxHttpBufferSize: 10_000, // bytes; the largest real message is a short note
 });
 
