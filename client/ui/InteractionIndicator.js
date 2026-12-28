@@ -16,6 +16,7 @@ export class InteractionIndicator {
   constructor() {
     this._el      = document.getElementById('interaction-indicator');
     this._hint    = document.getElementById('interact-hint');
+    this._action  = document.getElementById('touch-action');
     this._visible = false;
   }
 
@@ -28,6 +29,8 @@ export class InteractionIndicator {
     if (this._hint.dataset.i18n !== hint) {
       this._hint.dataset.i18n = hint;
       this._hint.textContent = t(hint);
+      this._action.dataset.i18n = hint;
+      this._action.textContent = t(hint);
     }
     this._el.style.left = `${screenX}px`;
     this._el.style.top  = `${screenY}px`;
@@ -35,6 +38,7 @@ export class InteractionIndicator {
     if (!this._visible) {
       this._visible = true;
       this._el.classList.add('visible');
+      this._action.classList.add('visible');
     }
   }
 
@@ -42,6 +46,7 @@ export class InteractionIndicator {
     if (this._visible) {
       this._visible = false;
       this._el.classList.remove('visible');
+      this._action.classList.remove('visible');
     }
   }
 

@@ -26,6 +26,11 @@ export class EmoteBar {
     const note = document.getElementById('note-button');
     note.addEventListener('click', () => { note.blur(); if (canAct()) onNote(); });
 
+    // On a phone the buttons fold away behind one
+    const toggle = document.getElementById('emote-toggle');
+    toggle.addEventListener('click', (e) => { e.stopPropagation(); toggle.blur(); this._el.classList.toggle('open'); });
+    this._el.addEventListener('click', () => this._el.classList.remove('open'));
+
     window.addEventListener('keydown', (e) => {
       if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.target instanceof HTMLInputElement || !canAct()) return;
       const gesture = /^(?:Digit|Numpad)([1-5])$/.exec(e.code);

@@ -23,6 +23,7 @@ import { SABLE_ROUTE, NILA_WAY_IN, TOWER, VILLAGE, FOREST, LAKE, smoothstep } fr
 import { GameMenu }             from './ui/GameMenu.js';
 import { NoteUI }               from './ui/NoteUI.js';
 import { EmoteBar }             from './ui/EmoteBar.js';
+import { TouchControls, isTouch } from './ui/TouchControls.js';
 import { MeshBuilder, solidMaterial } from './world/MeshBuilder.js';
 import { Keepsakes }            from './world/Keepsakes.js';
 import { Soundscape }           from './audio/Soundscape.js';
@@ -59,8 +60,13 @@ scene.fog = new THREE.FogExp2(0x100c1e, 0.006);
 // Camera (third-person, spring-arm)
 // ─────────────────────────────────────────────────────────────────────────────
 
-const camera = new THREE.PerspectiveCamera(68, window.innerWidth / window.innerHeight, 0.1, 900);
+const camera = new THREE.PerspectiveCamera(fieldOfView(), window.innerWidth / window.innerHeight, 0.1, 900);
 camera.position.set(0, 6, 12);
+
+/** Wider on a phone held upright, or the sides would be cut off */
+function fieldOfView() {
+  return window.innerWidth < window.innerHeight ? 82 : 68;
+}
 
 // Orbit around the player. Yaw 0 looks north, toward the village.
 const view = { yaw: 0, pitch: 0.24, distance: 9.5, current: 9.5, idle: 9 };
@@ -479,6 +485,7 @@ function addNotification(text) {
 
 const uiManager           = new UIManager();
 const inputManager        = new InputManager();
+const touchControls       = new TouchControls(inputManager);
 const atmosphereSystem    = new AtmosphereSystem(scene, hemiLight, sunLight, ambientLight, bloomPass, sky);
 const worldEffectSystem   = new WorldEffectSystem(scene);
 const socketManager       = new SocketEventManager(uiManager, atmosphereSystem, worldEffectSystem);
@@ -509,6 +516,7 @@ let   nearestNPC      = null;
 let   stillTimer      = 0;
 let   lastMoveEmit    = 0;
 let   introDone       = false;
+let   wasFree         = false;
 const MOVE_EMIT_MS    = 50;
 
 const LOCATION_ZONES = [
@@ -598,12 +606,22 @@ function watchFrameRate(delta) {
   if (pace.time < 3) return;
   const fps = pace.frames / pace.time;
   pace.time = pace.frames = 0;
-  if (fps > 38 || pace.level >= 3 || document.hidden) return;
-  pace.level++;
-  const ratio = Math.min(window.devicePixelRatio, [2, 1.25, 1, 0.75][pace.level]);
+  if (fps > 38 || pace.level >= 4 || document.hidden) return;
+  setDetail(pace.level + 1);
+}
+
+/** 0 is everything; each step up is lighter */
+function setDetail(level) {
+  pace.level = level;
+  const ratio = Math.min(window.devicePixelRatio, [2, 1.5, 1.1, 0.85, 0.7][level]);
   renderer.setPixelRatio(ratio);
   composer.setPixelRatio(ratio);
-  world.nature.setDensity([1, 0.7, 0.45, 0.25][pace.level]);
+  world.nature.setDensity([1, 0.6, 0.4, 0.2, 0.1][level]);
+  bloomPass.enabled = level < 3;
+  if (level >= 4 && renderer.shadowMap.enabled) {
+    renderer.shadowMap.enabled = false;
+    scene.traverse((o) => { if (o.material) o.material.needsUpdate = true; });
+  }
 }
 
 function gameLoop(timestamp) {
@@ -622,6 +640,8 @@ function gameLoop(timestamp) {
 
   // ── Player movement ─────────────────────────────────────────────────────────
   const free = playerInControl();
+  if (wasFree && !free) touchControls.release();
+  wasFree = free;
   const dir  = free ? inputManager.getMovementDirection() : { x: 0, y: 0 };
   const wantsToMove = (dir.x !== 0 || dir.y !== 0);
   const speed = inputManager.isRunning() ? RUN_SPEED : WALK_SPEED;
@@ -799,6 +819,7 @@ function initNameEntry() {
     nameEntry.classList.add('hidden');
     setTimeout(() => nameEntry.remove(), 900);
 
+    voice.unlock();
     soundscape.start(); // allowed here: the player just clicked or pressed Enter
 
     // Connect socket + start Three.js render loop
@@ -846,6 +867,10 @@ function startCinematicIntro(onComplete) {
 // ─────────────────────────────────────────────────────────────────────────────
 
 async function boot() {
+  if (isTouch()) {
+    sunLight.shadow.mapSize.setScalar(1024);
+    setDetail(1); // phones start lighter; watchFrameRate goes further if needed
+  }
   buildPlayer();
   buildNPCs();
 
@@ -862,6 +887,7 @@ async function boot() {
     scene,
     camera,
     renderer,
+    pace,
     composer,
     bloomPass,
     playerState,
@@ -915,6 +941,7 @@ window.addEventListener('resize', () => {
   const w = window.innerWidth;
   const h = window.innerHeight;
   camera.aspect = w / h;
+  camera.fov = fieldOfView();
   camera.updateProjectionMatrix();
   renderer.setSize(w, h);
   composer.setSize(w, h);

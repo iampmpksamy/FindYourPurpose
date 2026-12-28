@@ -78,6 +78,10 @@ export class DialogueUI {
     document.addEventListener('game:dismiss', () => {
       if (this._visible) this._dismiss();
     });
+    this._dismissEl.addEventListener('click', () => {
+      this._dismissEl.blur();
+      if (this._visible) this._dismiss();
+    });
   }
 
   isVisible() { return this._visible; }
@@ -103,6 +107,10 @@ export class DialogueUI {
     this._currentChoices = choices || [];
     this._choicesReady   = false;
     this._visible        = true;
+    this._dismissEl.dataset.i18n = this._currentChoices.length ? 'hint.dismiss' : 'hint.close';
+    this._dismissEl.textContent  = t(this._dismissEl.dataset.i18n);
+    this._dismissEl.style.color  = '';
+    this._container.scrollTop    = 0;
 
     // Speaker name + aura tint
     const meta = NPC_LABEL[npcId] || { color: '#aaaaaa' };
