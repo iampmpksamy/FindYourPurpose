@@ -162,13 +162,17 @@ export class SocketEventManager {
     });
 
     // ── World notes ───────────────────────────────────────────────────────────
-    s.on(SERVER_EVENTS.NOTE_PLACED, (data) => {
-      window.__game?.placeWorldNote?.(data.noteId, data.worldPos, data.text, data.expiresAt);
+    s.on(SERVER_EVENTS.NOTES_LIST, (notes) => {
+      window.__game?.clearNotes?.(); // the full list, also after a reconnect
+      for (const note of notes) window.__game?.placeWorldNote?.(note);
     });
+    s.on(SERVER_EVENTS.NOTE_PLACED,  (note) => window.__game?.placeWorldNote?.(note));
+    s.on(SERVER_EVENTS.NOTE_REMOVED, (data) => window.__game?.removeWorldNote?.(data.noteId));
+    s.on(SERVER_EVENTS.NOTE_RESULT,  (data) => window.__game?.noteResult?.(data.error));
 
     // ── Emotes ────────────────────────────────────────────────────────────────
     s.on(SERVER_EVENTS.EMOTE_RECEIVED, (data) => {
-      window.__game?.addNotification?.(`${data.fromPlayerId.slice(0,6)}… ${data.emote}`);
+      window.__game?.playRemoteGesture?.(data.fromPlayerId, data.emote);
     });
 
     // ── NPC seek (NPC walks toward player) ────────────────────────────────────
@@ -228,11 +232,19 @@ export class SocketEventManager {
     this._socket?.emit(CLIENT_EVENTS.DIALOGUE_DISMISS, { npcId });
   }
 
-  emitEmote(emoteType, targetSocketId) {
-    this._socket?.emit(CLIENT_EVENTS.PROXIMITY_EMOTE, { emote: emoteType, targetSocketId });
+  emitEmote(emote) {
+    this._socket?.emit(CLIENT_EVENTS.PROXIMITY_EMOTE, { emote });
   }
 
-  emitNearPlayer(targetPlayerId) {
-    this._socket?.emit(CLIENT_EVENTS.NEAR_PLAYER, { targetPlayerId });
+  emitNote(text) {
+    this._socket?.emit(CLIENT_EVENTS.NOTE_CREATE, { text });
+  }
+
+  emitNoteRead(noteId, durationMs) {
+    this._socket?.emit(CLIENT_EVENTS.NOTE_READ, { noteId, durationMs });
+  }
+
+  emitNoteReport(noteId) {
+    this._socket?.emit(CLIENT_EVENTS.NOTE_REPORT, { noteId });
   }
 }

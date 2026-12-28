@@ -16,16 +16,40 @@ const InnerVoiceManager = require('./game/InnerVoiceManager');
 const AtmosphereEngine  = require('./game/AtmosphereEngine');
 const ProgressStore     = require('./game/ProgressStore');
 const Localizer         = require('./game/Localizer');
+const NoteStore         = require('./game/NoteStore');
 
 // ─── Setup ────────────────────────────────────────────────────────────────────
 
 const app    = express();
 const server = http.createServer(app);
+
+// Extra sites that may connect, e.g. ALLOWED_ORIGINS=https://a.example,https://b.example
+const ALLOWED_ORIGINS = new Set((process.env.ALLOWED_ORIGINS || '').split(',').map((o) => o.trim()).filter(Boolean));
+
+/**
+ * Only pages served by this game may connect. Browsers do not apply CORS to
+ * WebSockets, so the server has to compare the page's address itself.
+ * Requests without an Origin do not come from another website's page.
+ */
+function isOwnPage({ origin, host }) {
+  if (!origin || ALLOWED_ORIGINS.has(origin)) return true;
+  try { return new URL(origin).host === host; } catch { return false; }
+}
+
 const io     = new Server(server, {
-  cors: { origin: '*', methods: ['GET', 'POST'] },
+  allowRequest: (req, done) => {
+    const allowed = isOwnPage(req.headers);
+    if (!allowed) console.warn(`[Socket] Refused a page from ${String(req.headers.origin).slice(0, 100)} (this host is ${req.headers.host})`);
+    done(null, allowed);
+  },
+  maxHttpBufferSize: 10_000, // bytes; the largest real message is a short note
 });
 
-app.use(express.static(path.join(__dirname, '../client')));
+app.use(express.static(path.join(__dirname, '../client'), {
+  // Always ask whether a file changed. Otherwise a proxy or browser may mix
+  // files from before and after an update.
+  setHeaders: (res) => res.setHeader('Cache-Control', 'no-cache'),
+}));
 
 // ─── Game state ───────────────────────────────────────────────────────────────
 
@@ -35,7 +59,9 @@ const sessions = new Map();
 /** @type {Map<string, string>} player token → socketId currently playing as them */
 const activeTokens = new Map();
 
-const progressStore   = new ProgressStore(process.env.DATA_DIR || path.join(__dirname, '../data/players'));
+const DATA_DIR        = process.env.DATA_DIR || path.join(__dirname, '../data/players');
+const progressStore   = new ProgressStore(DATA_DIR);
+const noteStore       = new NoteStore(DATA_DIR);
 const behaviorEngine  = new BehaviorEngine(io);
 const npcMachine      = new NPCStateMachine();
 const atmosphereEngine = new AtmosphereEngine(io, sessions);
@@ -65,6 +91,34 @@ function onEvent(socket, event, handler) {
     }
   });
 }
+
+// ─── Players near each other ──────────────────────────────────────────────────
+
+const distanceBetween = (a, b) => Math.hypot(
+  a.position.x - b.position.x, a.position.y - b.position.y, a.position.z - b.position.z,
+);
+
+/** Two players who stay close for a minute share a moment, no words needed */
+function checkCompany() {
+  const now = Date.now();
+  for (const [id, session] of sessions) {
+    const near = new Map();
+    for (const other of sessions.values()) {
+      if (other === session || distanceBetween(session, other) > THRESHOLDS.PROXIMITY_DISTANCE) continue;
+      near.set(other.playerId, session.nearSince.get(other.playerId) ?? now);
+    }
+    session.nearSince = near;
+    const longest = Math.max(0, ...[...near.values()].map((since) => now - since));
+    if (longest < THRESHOLDS.PROXIMITY_BOND_MS) continue;
+
+    session.playerInteractions++;
+    const result = behaviorEngine.process(session, 'player:near_player', { duration_ms: longest });
+    const socket = io.sockets.sockets.get(id);
+    if (socket) handleEngineResult(socket, session, result);
+    session.nearSince.clear();
+  }
+}
+setInterval(checkCompany, 5000);
 
 // ─── Progress ─────────────────────────────────────────────────────────────────
 
@@ -357,41 +411,50 @@ io.on('connection', (socket) => {
   });
 
   // ── Notes ──────────────────────────────────────────────────────────────────
+  const author = NoteStore.authorOf(token);
+  socket.emit(SERVER_EVENTS.NOTES_LIST, noteStore.listFor(author));
+
   onEvent(socket, CLIENT_EVENTS.NOTE_CREATE, (data) => {
-    const worldPos = parsePosition(data.worldPos);
-    if (!worldPos) return;
-    if (typeof data.text !== 'string' || !data.text || data.text.length > THRESHOLDS.NOTE_MAX_CHARS) return;
-    const result = behaviorEngine.process(session, 'note:create', { text_length: data.text.length });
+    // Placed where the server knows the player to be, not where the client says
+    const { note, removed, error } = noteStore.add(author, data.text, { ...session.position });
+    socket.emit(SERVER_EVENTS.NOTE_RESULT, { error: error ?? null });
+    if (error) return;
+
+    socket.emit(SERVER_EVENTS.NOTE_PLACED, NoteStore.view(note, author));
+    socket.broadcast.emit(SERVER_EVENTS.NOTE_PLACED, NoteStore.view(note, null));
+    for (const noteId of removed) io.emit(SERVER_EVENTS.NOTE_REMOVED, { noteId });
+    const result = behaviorEngine.process(session, 'note:create', { text_length: note.text.length });
     handleEngineResult(socket, session, result);
-    // Broadcast note to all players
-    io.emit('note:placed', {
-      noteId:   `${Date.now()}_${socket.id}`,
-      worldPos,
-      text:     data.text,
-      expiresAt: Date.now() + THRESHOLDS.NOTE_TTL_MS,
-    });
   });
 
   onEvent(socket, CLIENT_EVENTS.NOTE_READ, (data) => {
-    const result = behaviorEngine.process(session, 'note:read', { durationMs: Number(data.durationMs) });
+    const note = noteStore.get(data.noteId);
+    if (!note || note.author === author || session.notesRead.has(note.id)) return; // someone else's, once each
+    const durationMs = Number(data.durationMs);
+    if (durationMs >= 10_000) session.notesRead.add(note.id);
+    const result = behaviorEngine.process(session, 'note:read', { durationMs });
     handleEngineResult(socket, session, result);
   });
 
-  // ── Proximity ──────────────────────────────────────────────────────────────
+  onEvent(socket, CLIENT_EVENTS.NOTE_REPORT, (data) => {
+    if (!noteStore.get(data.noteId)) return;
+    const gone = noteStore.report(data.noteId, author);
+    (gone ? io : socket).emit(SERVER_EVENTS.NOTE_REMOVED, { noteId: data.noteId }); // hidden for the reporter at once
+  });
+
+  // ── Gestures ───────────────────────────────────────────────────────────────
   onEvent(socket, CLIENT_EVENTS.PROXIMITY_EMOTE, (data) => {
-    if (!sessions.has(data.targetSocketId) || !EMOTES.includes(data.emote)) return;
-    session.playerInteractions++;
-    socket.to(data.targetSocketId).emit('player:emote_received', {
-      fromPlayerId: session.playerId,
-      emote: data.emote,
-    });
-  });
+    const now = Date.now();
+    if (!EMOTES.includes(data.emote) || now - session.lastEmoteAt < THRESHOLDS.EMOTE_GAP_MS) return;
+    session.lastEmoteAt = now;
 
-  // ── Player near player ─────────────────────────────────────────────────────
-  onEvent(socket, CLIENT_EVENTS.NEAR_PLAYER, (data) => {
-    session.playerInteractions++;
-    const result = behaviorEngine.process(session, 'player:near_player', { duration_ms: Number(data.duration_ms) });
-    handleEngineResult(socket, session, result);
+    for (const [id, other] of sessions) {
+      if (other === session) continue;
+      const distance = distanceBetween(session, other);
+      if (distance > THRESHOLDS.EMOTE_VISIBLE_DISTANCE) continue;
+      io.to(id).emit(SERVER_EVENTS.EMOTE_RECEIVED, { fromPlayerId: session.playerId, emote: data.emote });
+      if (distance <= THRESHOLDS.PROXIMITY_DISTANCE) session.playerInteractions++;
+    }
   });
 
   // ── Location reached ───────────────────────────────────────────────────────

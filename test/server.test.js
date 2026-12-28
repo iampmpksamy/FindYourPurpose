@@ -130,3 +130,69 @@ test("Pip's fall: helping, ignoring, and only once", { timeout: 30_000 }, async 
   await new Promise(r => setTimeout(r, 200));
   assert.equal((await enter(helper.ready.token)).ready.pipFall, 'helped');
 });
+
+test('notes and gestures between players', { timeout: 30_000 }, async (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fyp-'));
+  const port = await freePort();
+  const server = await startServer(port, dir);
+  const sockets = [];
+  t.after(() => { sockets.forEach(s => s.close()); server.kill('SIGKILL'); fs.rmSync(dir, { recursive: true, force: true }); });
+  const enter = async (token) => { const p = await join(port, token); sockets.push(p.socket); return p.socket; };
+  const quiet = (ms = 250) => new Promise(r => setTimeout(r, ms));
+
+  const ann = await enter(), bob = await enter(), far = await enter();
+  ann.emit('player:move', { x: 10, y: 0, z: 10 });
+  bob.emit('player:move', { x: 12, y: 0, z: 10 });
+  far.emit('player:move', { x: -90, y: 0, z: 10 });
+  await quiet();
+
+  const seenByFar = [];
+  far.on('player:emote_received', (d) => seenByFar.push(d));
+  const wave = once(bob, 'player:emote_received');
+  ann.emit('player:emote', { emote: 'dance' }); // not a gesture
+  ann.emit('player:emote', { emote: 'wave' });
+  assert.equal((await wave).emote, 'wave');
+
+  const placed = once(bob, 'note:placed'), own = once(ann, 'note:placed');
+  ann.emit('note:create', { text: 'you are not alone', worldPos: { x: 999, y: 0, z: 999 } });
+  const note = await placed;
+  assert.deepEqual(note.worldPos, { x: 10, y: 0, z: 10 }); // where she stands, not where she claims
+  assert.equal(note.mine, false);
+  assert.equal((await own).mine, true);
+
+  const refused = once(bob, 'note:result');
+  bob.emit('note:create', { text: 'visit www.example.com' });
+  assert.equal((await refused).error, 'contact');
+
+  const hidden = once(bob, 'note:removed');
+  let annLost = false;
+  ann.on('note:removed', () => { annLost = true; });
+  bob.emit('note:report', { noteId: note.noteId });
+  assert.equal((await hidden).noteId, note.noteId);
+  await quiet();
+  assert.equal(annLost, false);
+  assert.deepEqual(seenByFar, []);
+
+  const late = io(`http://127.0.0.1:${port}`, { transports: ['websocket'], reconnection: false, forceNew: true });
+  sockets.push(late);
+  assert.equal((await once(late, 'note:list'))[0].text, 'you are not alone');
+
+  const res = await fetch(`http://127.0.0.1:${port}/main.js`);
+  assert.equal(res.headers.get('cache-control'), 'no-cache');
+});
+
+test('pages from other websites cannot connect', { timeout: 20_000 }, async (t) => {
+  const { WebSocket } = require('../node_modules/ws');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fyp-'));
+  const port = await freePort();
+  const server = await startServer(port, dir);
+  t.after(() => { server.kill('SIGKILL'); fs.rmSync(dir, { recursive: true, force: true }); });
+  const connects = (origin) => new Promise((resolve) => {
+    const ws = new WebSocket(`ws://127.0.0.1:${port}/socket.io/?EIO=4&transport=websocket`, { origin });
+    ws.on('open', () => { ws.close(); resolve(true); });
+    ws.on('error', () => resolve(false));
+  });
+  assert.equal(await connects(`http://127.0.0.1:${port}`), true);
+  assert.equal(await connects(undefined), true);
+  for (const origin of ['https://evil.example', `http://127.0.0.1:${port}.evil.example`, 'null']) assert.equal(await connects(origin), false, origin);
+});

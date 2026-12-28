@@ -10,9 +10,12 @@
 //  · No text labels needed — the visual proximity is the message.
 // ─────────────────────────────────────────────────────────────────────────────
 
+import { t } from '../i18n.js';
+
 export class InteractionIndicator {
   constructor() {
     this._el      = document.getElementById('interaction-indicator');
+    this._hint    = document.getElementById('interact-hint');
     this._visible = false;
   }
 
@@ -21,7 +24,11 @@ export class InteractionIndicator {
    * @param {number} screenX — pixels from left
    * @param {number} screenY — pixels from top
    */
-  show(screenX, screenY) {
+  show(screenX, screenY, hint = 'hint.approach') {
+    if (this._hint.dataset.i18n !== hint) {
+      this._hint.dataset.i18n = hint;
+      this._hint.textContent = t(hint);
+    }
     this._el.style.left = `${screenX}px`;
     this._el.style.top  = `${screenY}px`;
 

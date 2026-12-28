@@ -669,6 +669,38 @@
     .menu-close:hover { border-color: #ffd9a8; color: #ffd9a8; }
     #name-entry button:focus-visible, #game-menu button:focus-visible, #menu-button:focus-visible, .dialogue-choice:focus-visible { outline: 2px solid #ffd9a8; outline-offset: 3px; }
 
+    /* ── Notes and gestures ──────────────────────────────────────────────────── */
+    #emote-bar { position: fixed; right: 20px; bottom: 20px; z-index: 110; display: none; flex-wrap: wrap; justify-content: flex-end; gap: 6px; max-width: min(640px, 70vw); }
+    #emote-bar.visible { display: flex; }
+    #emote-bar button {
+      display: flex; align-items: center; gap: 7px;
+      padding: 7px 12px 7px 8px;
+      background: rgba(10, 7, 24, 0.5);
+      border: none; border-radius: 18px;
+      color: rgba(255, 250, 240, 0.92);
+      font: 400 0.8rem/1.4 'Inter', 'Noto Sans Tamil', sans-serif;
+      cursor: pointer;
+    }
+    #emote-bar button:hover { background: rgba(10, 7, 24, 0.8); }
+    #emote-bar kbd { min-width: 20px; padding: 0 5px; border-radius: 10px; background: rgba(255, 217, 168, 0.2); color: #ffd9a8; font: inherit; text-align: center; }
+    body.talking #emote-bar { display: none; }
+
+    #note-panel { position: fixed; inset: 0; z-index: 550; display: none; align-items: center; justify-content: center; padding: 20px; background: rgba(4, 3, 14, 0.5); cursor: default; }
+    #note-panel.open { display: flex; }
+    .paper { width: min(440px, 100%); padding: 30px 32px 24px; border-radius: 4px; background: #f3e7c6; box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45); color: #3a2c22; }
+    .paper-small { display: block; font: 400 0.85rem/1.6 'Inter', 'Noto Sans Tamil', sans-serif; color: #6b5640; }
+    .paper-line { display: flex; justify-content: space-between; gap: 16px; min-height: 1.6em; margin-top: 6px; }
+    #note-error { color: #a3301f; }
+    #note-count { white-space: nowrap; }
+    #note-text { margin: 16px 0 24px; font: 400 1.45rem/1.55 'EB Garamond', 'Noto Serif Tamil', Georgia, serif; overflow-wrap: anywhere; }
+    #note-input { width: 100%; margin-top: 16px; padding: 8px 2px; background: none; border: none; border-bottom: 1px solid #a58f6e; outline: none; color: inherit; font: 400 1.25rem/1.6 'EB Garamond', 'Noto Serif Tamil', Georgia, serif; }
+    #note-input:focus { border-color: #3a2c22; }
+    .paper-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; }
+    .paper-actions button { padding: 9px 18px; border: 1px solid transparent; border-radius: 18px; background: none; color: #6b5640; font: 400 0.9rem/1.4 'Inter', 'Noto Sans Tamil', sans-serif; cursor: pointer; }
+    .paper-actions button:hover { border-color: #a58f6e; }
+    .paper-actions .main { background: #3a2c22; color: #f3e7c6; }
+    .paper button:focus-visible { outline: 2px solid #a3301f; outline-offset: 2px; }
+
     /* ── Readable over a bright world ────────────────────────────────────────── */
     #dialogue-container {
       z-index: 3;
@@ -800,6 +832,29 @@
     </div>
   </div>
 
+  <!-- ── Notes and gestures ──────────────────────────────────────────────── -->
+  <div id="emote-bar"><button type="button" id="note-button"><kbd>N</kbd><span data-i18n="note.write">Leave a note</span></button></div>
+
+  <div id="note-panel" role="dialog" aria-modal="true" data-i18n-label="note.write" aria-label="Note">
+    <div id="note-read" class="paper" hidden>
+      <p class="paper-small" data-i18n="note.found"></p>
+      <p id="note-text"></p>
+      <div class="paper-actions">
+        <button type="button" id="note-report"></button>
+        <button type="button" class="main" data-note-close data-i18n="note.close"></button>
+      </div>
+    </div>
+    <form id="note-write" class="paper" hidden>
+      <label class="paper-small" for="note-input" data-i18n="note.intro"></label>
+      <input id="note-input" type="text" autocomplete="off" data-i18n-placeholder="note.placeholder" aria-describedby="note-error" />
+      <div class="paper-small paper-line"><span id="note-error" role="alert"></span><span id="note-count"></span></div>
+      <div class="paper-actions">
+        <button type="button" data-note-close data-i18n="note.cancel"></button>
+        <button type="submit" class="main" data-i18n="note.leave"></button>
+      </div>
+    </form>
+  </div>
+
   <!-- ── UI Root (all overlays) ────────────────────────────────────────────── -->
   <div id="ui-root" aria-live="polite">
 
@@ -823,7 +878,7 @@
     <!-- Interaction Indicator (world-space anchor) -->
     <div id="interaction-indicator" aria-hidden="true">
       <div class="key-box">E</div>
-      <div class="interact-hint" data-i18n="hint.approach">talk</div>
+      <div id="interact-hint" class="interact-hint" data-i18n="hint.approach">talk</div>
     </div>
 
     <!-- Purpose Reveal -->

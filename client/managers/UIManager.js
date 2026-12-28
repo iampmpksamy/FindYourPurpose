@@ -195,9 +195,9 @@ export class UIManager {
 
   // ── Interaction indicator ─────────────────────────────────────────────────
 
-  showInteractionIndicator(screenX, screenY) {
+  showInteractionIndicator(screenX, screenY, hint) {
     if (this._activeMajor !== 'none') return;
-    this._indicator.show(screenX, screenY);
+    this._indicator.show(screenX, screenY, hint);
   }
 
   hideInteractionIndicator() {

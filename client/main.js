@@ -21,6 +21,9 @@ import { World }                from './world/World.js';
 import { Character, LOOKS, villagerLook } from './world/Character.js';
 import { SABLE_ROUTE, TOWER, VILLAGE, FOREST, LAKE, smoothstep } from './world/layout.js';
 import { GameMenu }             from './ui/GameMenu.js';
+import { NoteUI }               from './ui/NoteUI.js';
+import { EmoteBar }             from './ui/EmoteBar.js';
+import { MeshBuilder, solidMaterial } from './world/MeshBuilder.js';
 import { Soundscape }           from './audio/Soundscape.js';
 import { voice }                from './audio/Voice.js';
 import { t }                    from './i18n.js';
@@ -147,6 +150,7 @@ function makeAura(color, opacity) {
 
 function buildPlayer() {
   playerState.character = new Character(LOOKS.player);
+  playerState.character.standsUp = true;
   playerState.mesh = playerState.character.root;
   scene.add(playerState.mesh);
   playerState.auraMesh = makeAura(0xffffff, 0);
@@ -275,6 +279,7 @@ export function spawnRemotePlayer(playerId, position, silent = false) {
   // The same person looks the same to everyone
   const seed = [...playerId].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7);
   const character = new Character({ ...villagerLook(seed % 97), robe: null, scale: 1 });
+  character.standsUp = true;
   const target = new THREE.Vector3(position.x, position.y || 0, position.z);
   character.root.position.copy(target);
   scene.add(character.root);
@@ -326,19 +331,70 @@ const activeNotes = new Map();
 const notesGroup  = new THREE.Group();
 scene.add(notesGroup);
 
-export function placeWorldNote(noteId, worldPos, text, expiresAt) {
-  const geo = new THREE.PlaneGeometry(0.6, 0.4);
-  const mat = new THREE.MeshBasicMaterial({
-    color: 0xf0dfa0,
-    transparent: true,
-    opacity: 0.6,
-    side: THREE.DoubleSide,
-  });
-  const note = new THREE.Mesh(geo, mat);
-  note.position.set(worldPos.x, world.groundAt(worldPos.x, worldPos.z, worldPos.y) + 0.1, worldPos.z);
-  note.rotation.x = -Math.PI / 2;
-  notesGroup.add(note);
-  activeNotes.set(noteId, { mesh: note, expiresAt, worldPos, text });
+const noteGeometry = new MeshBuilder()
+  .add('cylinder', '#7a5738', [0, 0.45, 0], [0.07, 0.9, 0.07])
+  .add('box', '#94694a', [0, 0.82, 0.02], [0.52, 0.42, 0.04])
+  .add('box', '#f6ebca', [0.01, 0.83, 0.05], [0.4, 0.31, 0.02], [0, 0, 0.05])
+  .add('box', '#b9a27a', [0, 0.88, 0.064], [0.28, 0.02, 0.01], [0, 0, 0.05])
+  .add('box', '#b9a27a', [0, 0.81, 0.064], [0.24, 0.02, 0.01], [0, 0, 0.05]).geometry();
+const noteGlow = new THREE.MeshBasicMaterial({ color: 0xffd98a, transparent: true, opacity: 0.35, depthWrite: false });
+const noteGlowGeometry = new THREE.SphereGeometry(0.16, 10, 8);
+
+export function placeWorldNote({ noteId, worldPos, text, expiresAt, mine }) {
+  if (activeNotes.has(noteId)) return;
+  const mesh = new THREE.Mesh(noteGeometry, solidMaterial);
+  mesh.castShadow = true;
+  mesh.position.set(worldPos.x, world.groundAt(worldPos.x, worldPos.z, worldPos.y), worldPos.z);
+  mesh.rotation.y = Math.atan2(-worldPos.x, -worldPos.z) + Math.sin(worldPos.x * 7) * 0.6;
+  const glow = new THREE.Mesh(noteGlowGeometry, noteGlow);
+  glow.position.y = 1.25;
+  mesh.add(glow);
+  notesGroup.add(mesh);
+  activeNotes.set(noteId, { noteId, mesh, glow, expiresAt, text, mine });
+}
+
+export function removeWorldNote(noteId) {
+  const note = activeNotes.get(noteId);
+  if (!note) return;
+  notesGroup.remove(note.mesh); // geometry and materials are shared
+  activeNotes.delete(noteId);
+}
+
+export function clearNotes() {
+  for (const noteId of [...activeNotes.keys()]) removeWorldNote(noteId);
+}
+
+const NOTE_REACH = 2.2;
+
+function nearestNote(within) {
+  let best = null, bestDistance = within;
+  for (const note of activeNotes.values()) {
+    const d = note.mesh.position.distanceTo(playerState.pos);
+    if (d < bestDistance) { best = note; bestDistance = d; }
+  }
+  return best;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Gestures
+// ─────────────────────────────────────────────────────────────────────────────
+
+function playGesture(name) {
+  if (performance.now() - lastGestureAt < 1000) return; // the server allows about one a second
+  lastGestureAt = performance.now();
+  playerState.character.gesture(name);
+  socketManager.emitEmote(name);
+
+  // People in the world notice too
+  if ((name === 'wave' || name === 'nod') && nearestNPC && !(nearestNPC.id === 'pip' && pip.state === 'fallen')) {
+    const { character } = npcObjects.get(nearestNPC.id);
+    setTimeout(() => character.gesture(name), 700);
+  }
+}
+let lastGestureAt = -Infinity;
+
+export function playRemoteGesture(playerId, name) {
+  remotePlayers.get(playerId)?.character.gesture(name);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -371,6 +427,16 @@ const soundscape = new Soundscape();
 voice.onSpeaking = (on) => soundscape.setSpeaking(on);
 
 const menu = new GameMenu(() => playerInControl());
+const noteUI = new NoteUI({
+  onWrite:  (text) => socketManager.emitNote(text),
+  onRead:   (noteId, durationMs) => socketManager.emitNoteRead(noteId, durationMs),
+  onReport: (noteId) => socketManager.emitNoteReport(noteId),
+});
+const emoteBar = new EmoteBar({
+  canAct:  () => playerInControl(),
+  onEmote: (name) => playGesture(name),
+  onNote:  () => noteUI.openWrite(),
+});
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Proximity & location tracking
@@ -412,7 +478,7 @@ function projectToScreen(worldPos) {
 
 /** False while a dialogue, inner voice, reveal or the intro has the player's attention */
 function playerInControl() {
-  return introDone && !uiManager.isLocked() && !menu.isOpen();
+  return introDone && !uiManager.isLocked() && !menu.isOpen() && !noteUI.isOpen();
 }
 
 let stride = 0;
@@ -569,20 +635,28 @@ function gameLoop(timestamp) {
   }
 
   // ── Interaction indicator ─────────────────────────────────────────────────
+  // E goes to whatever is closer: a person or a note
+  const note = playerInControl() ? nearestNote(Math.min(NOTE_REACH, nearestDist)) : null;
+  if (note) nearestNPC = null;
+  document.body.classList.toggle('talking', uiManager.isLocked());
   if (nearestNPC && playerInControl()) {
     const anchorPos = nearestNPC.mesh.position.clone().add(new THREE.Vector3(0, 3.0, 0));
     const screen    = projectToScreen(anchorPos);
     uiManager.showInteractionIndicator(screen.x, screen.y);
     document.getElementById('cursor').classList.add('near-npc');
+  } else if (note) {
+    const screen = projectToScreen(note.mesh.position.clone().add(new THREE.Vector3(0, 1.9, 0)));
+    uiManager.showInteractionIndicator(screen.x, screen.y, 'hint.read');
   } else {
     uiManager.hideInteractionIndicator();
     document.getElementById('cursor').classList.remove('near-npc');
   }
 
   // ── Interact key (E) ────────────────────────────────────────────────────────
-  if (inputManager.consumeInteract() && nearestNPC && playerInControl()) {
-    socketManager.emitInteract(nearestNPC.id);
-    uiManager.hideInteractionIndicator();
+  if (inputManager.consumeInteract() && playerInControl()) {
+    if (nearestNPC) socketManager.emitInteract(nearestNPC.id);
+    else if (note) noteUI.openRead(note);
+    if (nearestNPC || note) uiManager.hideInteractionIndicator();
   }
 
   // ── Move emit (throttled) ───────────────────────────────────────────────────
@@ -607,11 +681,9 @@ function gameLoop(timestamp) {
 
   // ── Expired notes ────────────────────────────────────────────────────────────
   const now = Date.now();
-  for (const [noteId, note] of activeNotes) {
-    if (now > note.expiresAt) {
-      notesGroup.remove(note.mesh);
-      activeNotes.delete(noteId);
-    }
+  for (const [noteId, placed] of activeNotes) {
+    placed.glow.position.y = 1.25 + Math.sin(elapsed * 1.6 + placed.mesh.position.x) * 0.06;
+    if (now > placed.expiresAt) removeWorldNote(noteId);
   }
 
   // ── Custom cursor follow ────────────────────────────────────────────────────
@@ -669,6 +741,7 @@ function initNameEntry() {
         introDone = true;
         addNotification(t('hint.start'));
         menu.showButton();
+        emoteBar.show();
       });
     }, 300);
   };
@@ -734,6 +807,15 @@ async function boot() {
     view,
     setRemotePlayerRole,
     placeWorldNote,
+    removeWorldNote,
+    clearNotes,
+    noteResult(error) {
+      noteUI.onResult(error);
+      if (!error) addNotification(t('note.placed'));
+    },
+    playRemoteGesture,
+    activeNotes,
+    remotePlayers,
     addNotification,
   };
 

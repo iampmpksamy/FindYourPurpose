@@ -8,7 +8,7 @@ import { getSetting, setSetting, onSettingChange } from '../settings.js';
 import { t, translatePage } from '../i18n.js';
 import { voice } from '../audio/Voice.js';
 
-const CONTROLS = ['move', 'run', 'look', 'zoom', 'talk', 'answer', 'leave'];
+const CONTROLS = ['move', 'run', 'look', 'zoom', 'talk', 'answer', 'emote', 'note', 'leave'];
 
 export class GameMenu {
   /** @param {() => boolean} canOpen  false while a dialogue or ceremony is on screen */
