@@ -98,3 +98,35 @@ test('a purpose earned just before leaving is shown on return', { timeout: 30_00
   assert.deepEqual(seen.ready.purpose, purpose); // restored quietly, no second ceremony
   assert.deepEqual(await once(unseen.socket, 'purpose:reveal'), purpose);
 });
+
+test("Pip's fall: helping, ignoring, and only once", { timeout: 30_000 }, async (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fyp-'));
+  const port = await freePort();
+  const server = await startServer(port, dir);
+  const sockets = [];
+  t.after(() => { sockets.forEach(s => s.close()); server.kill('SIGKILL'); fs.rmSync(dir, { recursive: true, force: true }); });
+  const enter = async (token) => { const p = await join(port, token); sockets.push(p.socket); return p; };
+  const talk = (socket) => { const asked = once(socket, 'npc:dialogue'); socket.emit('player:interact', { npcId: 'pip' }); return asked; };
+
+  const helper = await enter(), ignorer = await enter();
+  assert.equal(helper.ready.pipFall, null);
+
+  const ignored = once(ignorer.socket, 'pip:resolved');
+  const voice   = once(ignorer.socket, 'innerVoice:fire');
+  ignorer.socket.emit('pip:fall');
+
+  const helped = once(helper.socket, 'pip:resolved');
+  const warmth = once(helper.socket, 'world:effect');
+  helper.socket.emit('pip:fall');
+  assert.equal((await talk(helper.socket)).dialogueId, 'pip_helped_up');
+  assert.equal((await helped).outcome, 'helped');
+  assert.equal((await warmth).effectId, 'warmth_filter');
+
+  assert.equal((await ignored).outcome, 'ignored');
+  assert.equal((await voice).voiceId, 'iv_02_pip_ignored');
+  assert.equal((await talk(ignorer.socket)).dialogueId, 'pip_alone');
+
+  helper.socket.close();
+  await new Promise(r => setTimeout(r, 200));
+  assert.equal((await enter(helper.ready.token)).ready.pipFall, 'helped');
+});

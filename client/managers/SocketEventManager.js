@@ -33,6 +33,9 @@ export class SocketEventManager {
     this._playerName  = 'Stranger';
     this._token       = readToken();
 
+    /** True once the server confirms this player has not lived through Pip's fall yet */
+    this.pipCanFall   = false;
+
     // Movement throttle
     this._lastMoveAt  = 0;
     this._MOVE_RATE   = 50; // ms between move emits
@@ -88,7 +91,14 @@ export class SocketEventManager {
     s.on(SERVER_EVENTS.SESSION_READY, (data) => {
       this._token = data.token;
       writeToken(data.token);
+      this.pipCanFall = !data.pipFall;
+      if (data.pipFall) window.__game?.resolvePip?.();
       if (data.purpose) this._applyPurpose(data.purpose); // already revealed on an earlier visit
+    });
+
+    s.on(SERVER_EVENTS.PIP_RESOLVED, () => {
+      this.pipCanFall = false;
+      window.__game?.resolvePip?.();
     });
 
     // ── Dialogue ─────────────────────────────────────────────────────────────
@@ -180,6 +190,10 @@ export class SocketEventManager {
 
   emitInteract(npcId) {
     this._socket?.emit(CLIENT_EVENTS.PLAYER_INTERACT, { npcId });
+  }
+
+  emitPipFall() {
+    this._socket?.emit(CLIENT_EVENTS.PIP_FALL);
   }
 
   emitStill() {

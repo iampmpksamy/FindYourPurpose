@@ -38,7 +38,7 @@ test('a session survives saving and restoring', () => {
 });
 
 test('toJSON covers every session field', () => {
-  const notSaved = ['playerId', 'socketId', 'sessionStartAt', 'lastActiveAt', 'depthLevel', 'position', 'openDialogue', 'axisThresholdMeta'];
+  const notSaved = ['playerId', 'socketId', 'sessionStartAt', 'lastActiveAt', 'depthLevel', 'position', 'openDialogue', 'axisThresholdMeta', 'pipFellAt', 'pipTimer'];
   const s = new PlayerSession('a', 'a');
   const saved = s.toJSON();
   assert.deepEqual(Object.keys(s).filter(k => !(k in saved) && !notSaved.includes(k)), []);

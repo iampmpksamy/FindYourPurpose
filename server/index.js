@@ -160,6 +160,7 @@ io.on('connection', (socket) => {
   socket.emit(SERVER_EVENTS.SESSION_READY, {
     token,
     purpose: session.purposeSeen ? session.purposeStatement : null,
+    pipFall: session.pipFall,
   });
 
   const sessionTimer = startSessionTimer(session, socket);
@@ -287,7 +288,16 @@ io.on('connection', (socket) => {
     if (!VALID_NPCS.has(npcId)) return;
 
     // Process base event
-    const result = behaviorEngine.process(session, 'player:interact', { npcId });
+    const meta = { npcId };
+    if (npcId === NPC_IDS.PIP && session.pipFellAt) {
+      meta.npc_id = npcId;
+      meta.within_ms_of_fall = Date.now() - session.pipFellAt;
+      session.setNPCFlag(NPC_IDS.PIP, 'pip_helped');
+      resolvePipFall(socket, session, 'helped');
+      const opened = npcMachine.evaluateTransitions(npcId, session);
+      if (opened) socket.emit(SERVER_EVENTS.NPC_STATE_CHANGE, { npcId, newState: opened });
+    }
+    const result = behaviorEngine.process(session, 'player:interact', meta);
 
     // Get appropriate dialogue
     const dialogue = npcMachine.getDialogue(npcId, session);
@@ -316,6 +326,18 @@ io.on('connection', (socket) => {
 
     // Check state transitions after interaction
     npcMachine.evaluateTransitions(npcId, session);
+  });
+
+  // ── Pip's fall ─────────────────────────────────────────────────────────────
+  onEvent(socket, CLIENT_EVENTS.PIP_FALL, () => {
+    if (session.pipFall || session.pipFellAt) return;
+    session.pipFellAt = Date.now();
+    session.pipTimer = setTimeout(() => {
+      if (!session.pipFellAt || !socket.connected) return; // left mid-fall: it happens again next time
+      resolvePipFall(socket, session, 'ignored');
+      const result = behaviorEngine.process(session, 'pip_fall_timeout', { player_responded: false });
+      handleEngineResult(socket, session, result);
+    }, THRESHOLDS.PIP_HELP_WINDOW_MS);
   });
 
   // ── Dialogue dismiss ───────────────────────────────────────────────────────
@@ -384,6 +406,7 @@ io.on('connection', (socket) => {
   // ── Disconnect ─────────────────────────────────────────────────────────────
   socket.on('disconnect', () => {
     clearInterval(sessionTimer);
+    clearTimeout(session.pipTimer);
     saveProgress(session);
     if (activeTokens.get(token) === socket.id) activeTokens.delete(token);
     sessions.delete(socket.id);
@@ -418,6 +441,13 @@ function handleEngineResult(socket, session, result) {
   }
 }
 
+function resolvePipFall(socket, session, outcome) {
+  clearTimeout(session.pipTimer);
+  session.pipFall   = outcome;
+  session.pipFellAt = null;
+  socket.emit(SERVER_EVENTS.PIP_RESOLVED, { outcome });
+}
+
 function handleNPCEffect(socket, session, effect) {
   switch (effect.type) {
     case 'npc_state_transition':
@@ -426,6 +456,9 @@ function handleNPCEffect(socket, session, effect) {
     case 'npc_seek_player':
       // Signal client to animate NPC walking toward player
       socket.emit('npc:seek', { npcId: effect.npc_id });
+      break;
+    case 'npc_flag_set':
+      session.setNPCFlag(effect.npc_id, effect.flag);
       break;
     case 'npc_awareness_set':
       session.setNPCFlag(effect.npc_id, effect.awareness);

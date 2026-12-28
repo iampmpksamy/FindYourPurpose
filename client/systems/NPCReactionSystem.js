@@ -110,8 +110,9 @@ export class NPCReactionSystem {
         // Face toward player
         const targetAngle = Math.atan2(dx, dz);
         const lerpFactor  = dist < DIST_AWARE ? TURN_AWARE : TURN_SENSE;
-        mesh.rotation.y   = THREE.MathUtils.lerp(mesh.rotation.y, targetAngle, lerpFactor);
-      } else {
+        const turn        = targetAngle - mesh.rotation.y; // the shorter way round
+        mesh.rotation.y  += Math.atan2(Math.sin(turn), Math.cos(turn)) * lerpFactor;
+      } else if (id !== 'sable') { // Sable faces where they walk
         // Imperceptibly slow idle rotation — NPC is alive, not a statue
         mesh.rotation.y += TURN_IDLE;
       }
@@ -122,7 +123,7 @@ export class NPCReactionSystem {
       state.bobAmplitude = THREE.MathUtils.lerp(state.bobAmplitude, targetAmp, 0.03);
 
       if (headMesh) {
-        headMesh.position.y = 0.82 + Math.sin(elapsed * 1.2 + bobOffset) * state.bobAmplitude;
+        headMesh.position.y = (obj.headBaseY ?? 0.82) + Math.sin(elapsed * 1.2 + bobOffset) * state.bobAmplitude * 0.4;
       }
 
       // ── World-space label ────────────────────────────────────────────────────

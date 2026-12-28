@@ -18,8 +18,8 @@
 import * as THREE from 'three';
 
 const LERP_BASE  = 0.018; // Per-frame factor; slower for more cinematic transitions
-const FOG_MIN    = 0.005; // Three.js FogExp2 density minimum
-const FOG_MAX    = 0.065; // Three.js FogExp2 density maximum
+const FOG_MIN    = 0.002; // Three.js FogExp2 density minimum: the mountains are visible
+const FOG_MAX    = 0.011; // Three.js FogExp2 density maximum: about 100 units of view
 
 export class AtmosphereSystem {
   /**
@@ -28,8 +28,11 @@ export class AtmosphereSystem {
    * @param {THREE.DirectionalLight} sunLight
    * @param {THREE.AmbientLight}     ambientLight
    * @param {UnrealBloomPass}        bloomPass
+   * @param {Sky}                    sky  — time of day; this system tints it with the players' mood
    */
-  constructor(scene, hemiLight, sunLight, ambientLight, bloomPass) {
+  constructor(scene, hemiLight, sunLight, ambientLight, bloomPass, sky) {
+    this._sky          = sky;
+    this._white        = new THREE.Color(0xffffff);
     this._scene        = scene;
     this._hemi         = hemiLight;
     this._sun          = sunLight;
@@ -39,10 +42,10 @@ export class AtmosphereSystem {
 
     // Current interpolated values
     this._cur = {
-      fogDensity:    0.022,
+      fogDensity:    0.006,
       skyBrightness: 0.55,
       warmthFilter:  0.35,
-      bloomStrength: 0.45,
+      bloomStrength: 0.3,
     };
 
     // Target values (set by apply())
@@ -80,16 +83,16 @@ export class AtmosphereSystem {
 
     if (data.flowerBloom && !this._flowerBlooming) {
       this._flowerBlooming = true;
-      this._tgt.bloomStrength = 1.4;
+      this._tgt.bloomStrength = 0.8;
     } else if (!data.flowerBloom && this._flowerBlooming) {
       this._flowerBlooming = false;
-      this._tgt.bloomStrength = 0.45;
+      this._tgt.bloomStrength = 0.3;
     }
 
     if (data.stormWarning && !this._stormActive) {
       this._stormActive = true;
-      this._overlay.style.background = 'rgba(20, 5, 30, 0.18)';
-      this._tgt.fogDensity = Math.max(this._tgt.fogDensity, 0.045);
+      this._overlay.style.background = 'rgba(20, 5, 30, 0.08)';
+      this._tgt.fogDensity = Math.max(this._tgt.fogDensity, 0.006);
     } else if (!data.stormWarning && this._stormActive) {
       this._stormActive = false;
       this._overlay.style.background = 'transparent';
@@ -111,18 +114,22 @@ export class AtmosphereSystem {
 
     // ── Sky brightness → HemisphereLight + Ambient ─────────────────────────
     this._cur.skyBrightness = THREE.MathUtils.lerp(this._cur.skyBrightness, this._tgt.skyBrightness, t);
-    this._hemi.intensity    = this._cur.skyBrightness * 0.55;
-    this._ambient.intensity = this._cur.skyBrightness * 0.5;
+    const day  = this._sky.state;
+    const mood = 0.7 + this._cur.skyBrightness * 0.5; // about 1 for a new world
+    this._hemi.intensity    = day.fill * mood;
+    this._hemi.color.copy(day.top).lerp(day.horizon, 0.35).lerp(this._white, 0.35);
+    this._hemi.groundColor.set(0x6b5a48).lerp(day.top, day.night * 0.6);
+    this._ambient.intensity = 0.3 * mood;
+    this._scene.fog.color.copy(day.horizon).lerp(day.top, 0.3);
 
     // ── Warmth → Directional light color ───────────────────────────────────
     this._cur.warmthFilter = THREE.MathUtils.lerp(this._cur.warmthFilter, this._tgt.warmthFilter, t);
     const w = this._cur.warmthFilter;
-    this._sun.color.setRGB(
-      Math.min(1.0, 0.75 + w * 0.50),   // Red channel: warm = more red
-      Math.min(1.0, 0.70 + w * 0.25),   // Green channel: slight warmth boost
-      Math.max(0.0, 0.90 - w * 0.40)    // Blue channel: warm = less blue
-    );
-    this._sun.intensity = 0.7 + w * 0.3;
+    const shift = w - 0.35;             // 0 for a new world, up to 0.65 as players grow whole
+    this._sun.color.copy(day.light);
+    this._sun.color.r *= 1 + shift * 0.15;
+    this._sun.color.b *= 1 - shift * 0.45;
+    this._sun.intensity = day.sun * (0.9 + w * 0.3);
 
     // ── Bloom ───────────────────────────────────────────────────────────────
     this._cur.bloomStrength = THREE.MathUtils.lerp(this._cur.bloomStrength, this._tgt.bloomStrength, t * 0.5);
@@ -167,10 +174,15 @@ export class AtmosphereSystem {
   /** Briefly increase fog — used for 'forest_crying_louder' */
   fogPulse(addedDensity = 0.02, durationMs = 4000) {
     const original = this._tgt.fogDensity;
-    this._tgt.fogDensity = Math.min(FOG_MAX, original + addedDensity);
+    this._tgt.fogDensity = Math.max(FOG_MIN, Math.min(FOG_MAX, original + addedDensity));
     setTimeout(() => {
       this._tgt.fogDensity = original;
     }, durationMs);
+  }
+
+  /** Clear air for a while — the view from the summit */
+  clearFog(durationMs = 20000) {
+    this.fogPulse(-FOG_MAX, durationMs);
   }
 
   // ── Private helpers ───────────────────────────────────────────────────────
