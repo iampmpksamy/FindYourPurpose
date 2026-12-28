@@ -1,0 +1,17 @@
+{
+  "about": "Words that may not appear in notes. 'words' must match a whole word, 'stems' match the start of a word, 'phrases' match anywhere. Read by server/game/WordFilter.js.",
+  "words": [
+    "shit", "shits", "shitty", "bullshit", "shithead", "dick", "dicks", "dickhead", "cum", "fag", "fags", "rape", "raped", "rapist", "nude", "nudes", "kys", "chink", "kike", "paki", "tranny",
+    "otha", "ootha", "oththa", "ngotha", "koothi", "poolu", "mayiru", "mairu", "soothu", "sootha", "randi", "gandu", "lavda", "lavada", "lawda",
+    "கூதி", "ஓத்தா", "ங்கோத்தா", "மயிரு", "சூத்து"
+  ],
+  "stems": [
+    "fuck", "motherfuck", "cunt", "bitch", "asshole", "arsehole", "bastard", "cocksuck", "pussy", "pussies", "whore", "slut", "nigger", "nigga", "faggot", "retard", "porn", "wank",
+    "pundai", "punda", "pundek", "thevidiya", "thevdiya", "devidiya", "thevudiya", "thayoli", "thaayoli", "ommala", "ngommala", "kandaroli", "chutiya", "chutiye", "madarchod", "bhenchod", "behenchod", "benchod", "bhosdi",
+    "புண்ட", "தேவிடிய", "தேவடியா", "தேவுடியா", "தாயோளி", "ஒம்மால", "ங்கொம்மால", "கண்டாரோளி", "மயிராண்டி"
+  ],
+  "phrases": [
+    "kill yourself", "hang yourself", "go die", "you should die", "sethu po", "poi saavu",
+    "செத்துப் போ", "செத்து போ", "போய் சாவு", "தூக்குல தொங்கு", "தூக்கில் தொங்கு"
+  ]
+}

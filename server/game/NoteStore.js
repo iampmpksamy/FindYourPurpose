@@ -8,6 +8,7 @@ const crypto = require('crypto');
 const fs     = require('fs');
 const path   = require('path');
 const { THRESHOLDS } = require('../../shared/constants');
+const isRude = require('./WordFilter');
 
 const MAX_TOTAL   = 300; // the oldest makes room
 const MAX_PER_AUTHOR = 5;
@@ -37,7 +38,7 @@ class NoteStore {
     return crypto.createHash('sha256').update(`note:${token}`).digest('hex').slice(0, 24);
   }
 
-  /** @returns {{ note } | { error: 'empty'|'long'|'contact'|'soon'|'many' }} */
+  /** @returns {{ note } | { error: 'empty'|'long'|'contact'|'rude'|'soon'|'many' }} */
   add(author, rawText, position, now = Date.now()) {
     if (typeof rawText !== 'string' || rawText.length > 1000) return { error: 'empty' };
     // One line, without control or direction-changing characters
@@ -45,6 +46,7 @@ class NoteStore {
     if (!/[\p{L}\p{N}\p{Extended_Pictographic}]/u.test(text)) return { error: 'empty' };
     if (text.length > THRESHOLDS.NOTE_MAX_CHARS) return { error: 'long' };
     if (CONTACT.test(text)) return { error: 'contact' };
+    if (isRude(text)) return { error: 'rude' };
     if (now - (this._lastWrittenAt.get(author) ?? 0) < MIN_GAP_MS) return { error: 'soon' };
     this.removeExpired(now);
     if ([...this.notes.values()].filter((n) => n.author === author).length >= MAX_PER_AUTHOR) return { error: 'many' };
