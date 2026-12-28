@@ -210,6 +210,29 @@ function buildNPCs() {
   }
 }
 
+// ── Kael comes to the player ──────────────────────────────────────────────────
+
+/** Stands a character beside the player; they go home once the player has moved on */
+export function bringNPC(id) {
+  const { mesh, character, config } = npcObjects.get(id);
+  const { pos, facing } = playerState;
+  const spot = pos.clone();
+  world.walk(spot, Math.sin(facing) * 1.9, Math.cos(facing) * 1.9); // stops at walls and edges
+  if (spot.distanceTo(pos) < 1) world.walk(spot, -Math.sin(facing) * 1.9, -Math.cos(facing) * 1.9);
+  mesh.position.copy(spot);
+  mesh.rotation.y = Math.atan2(pos.x - spot.x, pos.z - spot.z);
+  character.pose = 'stand';
+  config.visiting = true;
+}
+
+function sendNPCHome(id) {
+  const { mesh, character, config } = npcObjects.get(id);
+  if (!config.visiting || mesh.position.distanceTo(playerState.pos) < 22) return;
+  config.visiting = false;
+  mesh.position.set(config.pos.x, world.groundAt(config.pos.x, config.pos.z, 6), config.pos.z);
+  if (id === 'kael') character.pose = 'sit';
+}
+
 // ── Sable's wandering ─────────────────────────────────────────────────────────
 
 const sable = {
@@ -599,6 +622,7 @@ function gameLoop(timestamp) {
   playerState.character.update(delta, actualSpeed);
 
   updateSable(delta);
+  sendNPCHome('kael');
   updatePip(delta);
   updateRemotePlayers(delta);
   for (const id of ['mira', 'dorian', 'herald', 'kael']) npcObjects.get(id).character.update(delta, 0);
@@ -802,6 +826,7 @@ async function boot() {
     despawnRemotePlayer,
     clearRemotePlayers,
     resolvePip,
+    bringNPC,
     sky,
     world,
     view,

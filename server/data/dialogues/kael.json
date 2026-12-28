@@ -185,6 +185,7 @@
           "flags_set": ["purpose_answer_reflection"],
           "world_effect": null,
           "inner_voice_trigger": "purpose_reveal_voice",
+          "purpose_role": "SEEKER",
           "npc_response": "A Seeker. Of course. The world has been showing you things no one else could see. Let me tell you what I observed."
         },
         {
@@ -195,6 +196,7 @@
           "flags_set": ["purpose_answer_building"],
           "world_effect": null,
           "inner_voice_trigger": "purpose_reveal_voice",
+          "purpose_role": "BUILDER",
           "npc_response": "A Builder. You leave marks. I've seen them. Some of them are still here after you've moved on. Let me describe what I saw."
         },
         {
@@ -205,6 +207,7 @@
           "flags_set": ["purpose_answer_connecting"],
           "world_effect": null,
           "inner_voice_trigger": "purpose_reveal_voice",
+          "purpose_role": "CONNECTOR",
           "npc_response": "A Connector. You're the reason some things in this world still hold together. Sit down — this will take a minute to say properly."
         }
       ]

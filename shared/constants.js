@@ -56,6 +56,7 @@ const CLIENT_EVENTS = {
   NOTE_REPORT:       "note:report",
   REACH_LOCATION:    "player:reach_location",
   PIP_FALL:         "pip:fall",
+  PURPOSE_SEEN:      "purpose:seen",       // the ceremony is on screen
 };
 
 // ─── Server → Client events ───────────────────────────────────────────────────
@@ -98,10 +99,17 @@ const EMOTES = ["nod", "pause", "point", "sit", "wave"];
 
 // ─── Thresholds ───────────────────────────────────────────────────────────────
 const THRESHOLDS = {
-  ROLE_LOCK_AXIS_PERCENT:   70,    // % of max axis score to trigger role
-  ROLE_LOCK_DURATION_MS:    20 * 60 * 1000,  // 20 continuous minutes
-  DEPTH_LEVEL_2_MS:         15 * 60 * 1000,  // 15 min active play
-  DEPTH_LEVEL_3_MS:         30 * 60 * 1000,  // 30 min cumulative
+  // The whole story fits in about 20 minutes. All of these count total playtime
+  // across visits, except the two marked "this visit".
+  DEPTH_LEVEL_2_MS:          6 * 60 * 1000,  // deeper inner voices
+  ALONE_MS:                 10 * 60 * 1000,  // this visit, without meeting another player
+  HERALD_SEEK_MS:           12 * 60 * 1000,  // this visit
+  DEPTH_LEVEL_3_MS:         14 * 60 * 1000,  // deepest inner voices
+  SABLE_SEEK_MS:            16 * 60 * 1000,
+  PURPOSE_QUESTION_MS:      19 * 60 * 1000,  // Kael comes with his question
+  PURPOSE_LATEST_MS:        21 * 60 * 1000,  // revealed even if he got no answer
+  PURPOSE_MIN_CHOICES:      3,               // but only to someone who talked to people
+  PURPOSE_ANSWER_WAIT_MS:   3 * 60 * 1000,   // how long the question may stay open
   INNER_VOICE_COOLDOWN_MS:  3 * 60 * 1000,   // 3 min between voices
   STILL_TRIGGER_MS:         30 * 1000,        // 30s still = trigger
   PROXIMITY_DISTANCE:       5,                // units
@@ -114,7 +122,6 @@ const THRESHOLDS = {
   PIP_HELP_WINDOW_MS:       8 * 1000,         // time to stop for Pip after the fall
   NPC_RETURN_TRUST_BONUS:   2,    // trust on 2nd visit
   SESSION_RESUME_MS:        10 * 60 * 1000,  // back within 10 min = same session
-  SESSION_SABLE_SEEK_MS:    60 * 60 * 1000,  // 60 min → Sable seeks player
 };
 
 // ─── Axis max (for normalization) ─────────────────────────────────────────────

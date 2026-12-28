@@ -41,12 +41,6 @@ class PlayerSession {
       [AXES.INTEGRATION]: 0,
     };
 
-    // Tracks the highest axis and when it first crossed the threshold
-    this.axisThresholdMeta = {
-      leadingAxis:     null,
-      thresholdSince:  null,
-    };
-
     // ── NPC relations ─────────────────────────────────────────────────────────
     this.npcRelations = Object.values(NPC_IDS).reduce((acc, id) => {
       acc[id] = {
@@ -98,7 +92,8 @@ class PlayerSession {
     this.purposeRevealed    = false;   // role locked in, statement generated
     this.purposeStatement   = null;    // the generated reveal, kept so it is never lost
     this.purposeSeen        = false;   // the reveal reached the player
-    this.roleLockWindowOpen = false;
+    this.purposeAsked       = false;   // Kael has come with his question
+    this.purposeAskedAt     = null;    // during this visit
   }
 
   // ── Axis helpers ─────────────────────────────────────────────────────────────
@@ -209,13 +204,12 @@ class PlayerSession {
 
   /** False until the player does something worth keeping */
   hasProgress() {
-    return this.behaviorLog.length > 0;
+    return this.behaviorLog.length > 0 || this.purposeRevealed;
   }
 
   /** Everything needed to continue later. Must stay in step with restore(). */
   toJSON() {
     const now = Date.now();
-    const { leadingAxis, thresholdSince } = this.axisThresholdMeta;
     return {
       version:            SAVE_VERSION,
       savedAt:            now,
@@ -225,10 +219,8 @@ class PlayerSession {
       role:               this.role,
       roleLocked:         this.roleLocked,
       roleLockedAt:       this.roleLockedAt,
-      roleLockWindowOpen: this.roleLockWindowOpen,
+      purposeAsked:       this.purposeAsked,
       axes:               this.axes,
-      // Stored as a duration: time spent offline must not count toward the role
-      axisThreshold:      { leadingAxis, sustainedMs: thresholdSince ? now - thresholdSince : 0 },
       npcRelations:       Object.fromEntries(
         Object.entries(this.npcRelations).map(([id, rel]) => [
           id,
@@ -262,7 +254,7 @@ class PlayerSession {
     const now = Date.now();
 
     for (const key of [
-      'playerName', 'displayName', 'language', 'role', 'roleLocked', 'roleLockedAt', 'roleLockWindowOpen',
+      'playerName', 'displayName', 'language', 'role', 'roleLocked', 'roleLockedAt', 'purposeAsked',
       'behaviorLog', 'lastVoiceFiredAt', 'pathsTaken', 'playerInteractions', 'pipFall', 'mirrorMomentDone',
       'auraColor', 'purposeRevealed', 'purposeStatement', 'purposeSeen',
     ]) {
@@ -280,9 +272,6 @@ class PlayerSession {
         this.npcRelations[id] = { ...this.npcRelations[id], ...rel, flags: new Set(rel.flags) };
       }
     }
-
-    const { leadingAxis = null, sustainedMs = 0 } = saved.axisThreshold || {};
-    this.axisThresholdMeta = { leadingAxis, thresholdSince: leadingAxis ? now - sustainedMs : null };
 
     // A quick return (dropped connection, page reload) continues the same session
     const total    = saved.totalPlaytimeMs || 0;

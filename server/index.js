@@ -48,7 +48,7 @@ const io     = new Server(server, {
 app.use(express.static(path.join(__dirname, '../client'), {
   // Always ask whether a file changed. Otherwise a proxy or browser may mix
   // files from before and after an update.
-  setHeaders: (res) => res.setHeader('Cache-Control', 'no-cache'),
+  setHeaders: (res) => res.setHeader('Cache-Control', 'private, no-cache'),
 }));
 
 // ─── Game state ───────────────────────────────────────────────────────────────
@@ -164,6 +164,8 @@ function openSession(socket) {
 
 // ─── Session timers ───────────────────────────────────────────────────────────
 
+const TIMER_MS = 30_000;
+
 /** Fires session milestone checks every 30 seconds per player */
 function startSessionTimer(session, socket) {
   const timer = setInterval(() => {
@@ -179,16 +181,16 @@ function startSessionTimer(session, socket) {
 
     // Session milestones
     const milestoneEvents = [];
-    if (activeMs >= 1800000 && !session.hasNPCFlag('herald', 'herald_seek_fired')) {
+    if (activeMs >= THRESHOLDS.HERALD_SEEK_MS && !session.hasNPCFlag('herald', 'herald_seek_fired')) {
       session.setNPCFlag('herald', 'herald_seek_fired');
       milestoneEvents.push({ event: 'session:milestone', meta: { active_ms: activeMs } });
     }
-    if (totalMs >= 3600000 && !session.roleLockWindowOpen) {
+    if (totalMs >= THRESHOLDS.SABLE_SEEK_MS && !session.triggerFiredAt.has('trg_session_sable')) {
       milestoneEvents.push({ event: 'session:cumulative_milestone', meta: { total_play_ms: totalMs } });
     }
     // Wait out the voice cooldown: this trigger fires once, so its voice must not be blocked
-    if (activeMs >= 1200000 && session.playerInteractions === 0
-        && !session.triggerFiredAt.has('trg_no_player_contact_20m')
+    if (activeMs >= THRESHOLDS.ALONE_MS && session.playerInteractions === 0
+        && !session.triggerFiredAt.has('trg_no_player_contact')
         && new InnerVoiceManager(session).getRemainingCooldownMs() === 0) {
       milestoneEvents.push({ event: 'session:milestone', meta: { active_ms: activeMs, player_interactions: 0 } });
     }
@@ -198,8 +200,12 @@ function startSessionTimer(session, socket) {
       handleEngineResult(socket, session, result);
     }
 
+    const stage = behaviorEngine.purposeStage(session);
+    if (stage === 'ask')    askPurposeQuestion(socket, session);
+    if (stage === 'reveal') handleRoleLock(socket, session, behaviorEngine.lockRole(session));
+
     saveProgress(session);
-  }, 30_000);
+  }, TIMER_MS);
 
   return timer;
 }
@@ -311,7 +317,7 @@ io.on('connection', (socket) => {
     if (!choiceResult) return;
     session.openDialogue = null;
 
-    const { npcResponse, axesDelta, worldEffect, innerVoiceTrigger, stateChanged } = choiceResult;
+    const { npcResponse, axesDelta, worldEffect, innerVoiceTrigger, stateChanged, asksPurpose, purposeRole } = choiceResult;
 
     // Apply axes
     session.applyAxesDelta(axesDelta);
@@ -337,9 +343,10 @@ io.on('connection', (socket) => {
       fireInnerVoice(socket, session, innerVoiceTrigger);
     }
 
-    // Check role lock
-    const lockResult = behaviorEngine._checkRoleLock(session);
-    if (lockResult) handleRoleLock(socket, session, lockResult);
+    // The answer to Kael's question settles it
+    if (asksPurpose && !session.roleLocked) {
+      handleRoleLock(socket, session, behaviorEngine.lockRole(session, purposeRole));
+    }
   });
 
   // ── NPC interaction (approach / trigger dialogue) ──────────────────────────
@@ -392,6 +399,14 @@ io.on('connection', (socket) => {
       const result = behaviorEngine.process(session, 'pip_fall_timeout', { player_responded: false });
       handleEngineResult(socket, session, result);
     }, THRESHOLDS.PIP_HELP_WINDOW_MS);
+  });
+
+  // ── Purpose ────────────────────────────────────────────────────────────────
+  // Until the ceremony is really on screen, it will be offered again next visit
+  onEvent(socket, CLIENT_EVENTS.PURPOSE_SEEN, () => {
+    if (!session.purposeRevealed || session.purposeSeen) return;
+    session.purposeSeen = true;
+    saveProgress(session);
   });
 
   // ── Dialogue dismiss ───────────────────────────────────────────────────────
@@ -498,10 +513,6 @@ function handleEngineResult(socket, session, result) {
   if (result.innerVoiceTrigger) {
     fireInnerVoice(socket, session, result.innerVoiceTrigger);
   }
-
-  if (result.roleLocked) {
-    handleRoleLock(socket, session, result.roleLocked);
-  }
 }
 
 function resolvePipFall(socket, session, outcome) {
@@ -542,6 +553,20 @@ function fireInnerVoice(socket, session, triggerId) {
   }
 }
 
+/** Kael finds the player wherever they are and asks his one question */
+function askPurposeQuestion(socket, session) {
+  const { npcId, dialogue } = npcMachine.getPurposeQuestion();
+  session.purposeAsked   = true;
+  session.purposeAskedAt = Date.now();
+  session.openDialogue   = { npcId, dialogueId: dialogue.id };
+  socket.emit(SERVER_EVENTS.NPC_DIALOGUE, {
+    npcId,
+    dialogueId: dialogue.id,
+    arrives: true, // the client brings Kael to the player
+    ...Localizer.dialogue(dialogue, session.language, ''),
+  });
+}
+
 function handleRoleLock(socket, session, lockResult) {
   if (session.purposeRevealed) return;
 
@@ -566,8 +591,8 @@ function handleRoleLock(socket, session, lockResult) {
     socket.emit(SERVER_EVENTS.INNER_VOICE_FIRE, { voiceId: voice.id, text: Localizer.voice(voice, session.language) });
   }
 
-  // Delay reveal slightly so Inner Voice plays first
-  schedulePurposeReveal(socket, session, 8000);
+  // The client shows it once Kael's reply and the inner voice are over
+  schedulePurposeReveal(socket, session, 1500);
   saveProgress(session);
 }
 
@@ -575,8 +600,6 @@ function schedulePurposeReveal(socket, session, delayMs) {
   setTimeout(() => {
     if (!socket.connected) return; // shown on their next visit instead
     socket.emit(SERVER_EVENTS.PURPOSE_REVEAL, Localizer.purpose(session.purposeStatement, session.language));
-    session.purposeSeen = true;
-    saveProgress(session);
   }, delayMs);
 }
 

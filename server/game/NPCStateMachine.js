@@ -43,8 +43,8 @@ class NPCStateMachine {
       // Match trigger (if provided)
       if (trigger && d.trigger !== trigger) return false;
 
-      // Match purpose threshold for special dialogues
-      if (d.trigger === 'purpose_threshold_met' && !session.roleLockWindowOpen) return false;
+      // Kael brings this one to the player himself, see getPurposeQuestion()
+      if (d.trigger === 'purpose_threshold_met') return false;
 
       // Match state
       return Array.isArray(d.required_state)
@@ -76,6 +76,10 @@ class NPCStateMachine {
     // (e.g. Kael opens after any first answer). Fall back to that state's first
     // dialogue so they never go silent on the player.
     return candidates[0] ?? available[0] ?? null;
+  }
+
+  getPurposeQuestion() {
+    return { npcId: 'kael', dialogue: dialogueFiles.kael.dialogues.find((d) => d.trigger === 'purpose_threshold_met') };
   }
 
   // ─── Choice resolution ──────────────────────────────────────────────────────
@@ -120,6 +124,8 @@ class NPCStateMachine {
       trustDelta:         choice.trust_delta || 0,
       worldEffect:        choice.world_effect || null,
       innerVoiceTrigger:  choice.inner_voice_trigger || null,
+      asksPurpose:        dialogue.trigger === 'purpose_threshold_met',
+      purposeRole:        choice.purpose_role || null,
       stateChanged,
     };
   }

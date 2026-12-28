@@ -56,6 +56,7 @@ export const CLIENT_EVENTS = {
   NOTE_REPORT:       'note:report',
   REACH_LOCATION:   'player:reach_location',
   PIP_FALL:         'pip:fall',
+  PURPOSE_SEEN:     'purpose:seen',
 };
 
 // ── Server → Client events ────────────────────────────────────────────────────

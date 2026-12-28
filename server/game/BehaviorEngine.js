@@ -62,12 +62,6 @@ class BehaviorEngine {
       // penalised for ignoring someone who isn't there.
     }
 
-    // Check role lock after every event
-    const lockResult = this._checkRoleLock(session);
-    if (lockResult) {
-      result.roleLocked = lockResult;
-    }
-
     return result;
   }
 
@@ -100,8 +94,6 @@ class BehaviorEngine {
       if (field === 'active_ms') return session.getActiveSessionMs();
       if (field === 'total_play_ms') return session.getTotalPlaytimeMs();
       if (field === 'player_interactions') return session.playerInteractions;
-      if (field === 'axis_percent') return this._getLeadingAxisPercent(session);
-      if (field === 'sustained_ms') return this._getSustainedMs(session);
       return undefined;
     };
 
@@ -122,41 +114,40 @@ class BehaviorEngine {
     return passes;
   }
 
-  // ─── Role lock ──────────────────────────────────────────────────────────────
+  // ─── Purpose ────────────────────────────────────────────────────────────────
 
-  _checkRoleLock(session) {
-    if (session.roleLocked || !session.roleLockWindowOpen) return null;
+  /**
+   * Where a player stands on the way to their purpose.
+   * @returns {null | 'ask' | 'reveal'}  ask: Kael should come with his question
+   */
+  purposeStage(session) {
+    if (session.roleLocked) return null;
+    const choices = Object.values(session.npcRelations).reduce((n, r) => n + r.interactionCount, 0);
+    if (choices < THRESHOLDS.PURPOSE_MIN_CHOICES) return null;
 
-    const norm = session.getNormalizedAxes();
-    const leading = Object.entries(norm).reduce((a, b) => b[1] > a[1] ? b : a);
-    const [leadAxis, leadPercent] = leading;
-
-    if (leadPercent < THRESHOLDS.ROLE_LOCK_AXIS_PERCENT) {
-      session.axisThresholdMeta = { leadingAxis: null, thresholdSince: null };
-      return null;
+    const played = session.getTotalPlaytimeMs();
+    if (session.openDialogue) { // never talk over a conversation, but do not wait forever
+      const waiting = session.purposeAskedAt && Date.now() - session.purposeAskedAt > THRESHOLDS.PURPOSE_ANSWER_WAIT_MS;
+      return waiting && played >= THRESHOLDS.PURPOSE_LATEST_MS ? 'reveal' : null;
     }
-
-    const now = Date.now();
-    const meta = session.axisThresholdMeta;
-
-    if (meta.leadingAxis !== leadAxis) {
-      session.axisThresholdMeta = { leadingAxis: leadAxis, thresholdSince: now };
-      return null;
-    }
-
-    const sustained = now - meta.thresholdSince;
-    if (sustained < THRESHOLDS.ROLE_LOCK_DURATION_MS) return null;
-
-    // Lock in role
-    const role = this._axisToRole(leadAxis, norm);
-    session.role       = role;
-    session.roleLocked = true;
-    session.roleLockedAt = now;
-
-    return { role, leadAxis, leadPercent };
+    if (!session.purposeAsked && played >= THRESHOLDS.PURPOSE_QUESTION_MS) return 'ask';
+    if (played >= THRESHOLDS.PURPOSE_LATEST_MS) return 'reveal';
+    return null;
   }
 
-  _axisToRole(leadAxis, norm) {
+  /**
+   * Settles the role for good.
+   * @param {string|null} answeredRole  the role Kael named in his reply, if he named one;
+   *                                    otherwise the player's behavior decides
+   */
+  lockRole(session, answeredRole = null) {
+    session.role         = answeredRole ?? this._axisToRole(session.getNormalizedAxes());
+    session.roleLocked   = true;
+    session.roleLockedAt = Date.now();
+    return { role: session.role };
+  }
+
+  _axisToRole(norm) {
     // Score each role by weighted axes
     const scores = purposeTemplates.roles.map(r => {
       const score = Object.entries(r.axis_weights).reduce((sum, [axis, weight]) => {
@@ -196,20 +187,8 @@ class BehaviorEngine {
 
   _applyPlayerEffect(session, effect) {
     if (effect.type === 'depth_level_set')    session.depthLevel = Math.max(session.depthLevel, effect.value);
-    if (effect.type === 'role_lock_window_open') session.roleLockWindowOpen = true;
-    if (effect.type === 'role_lock')          { /* handled by _checkRoleLock */ }
   }
 
-  _getLeadingAxisPercent(session) {
-    const norm = session.getNormalizedAxes();
-    return Math.max(...Object.values(norm));
-  }
-
-  _getSustainedMs(session) {
-    const meta = session.axisThresholdMeta;
-    if (!meta.thresholdSince) return 0;
-    return Date.now() - meta.thresholdSince;
-  }
 }
 
 module.exports = BehaviorEngine;

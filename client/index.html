@@ -683,7 +683,8 @@
     }
     #emote-bar button:hover { background: rgba(10, 7, 24, 0.8); }
     #emote-bar kbd { min-width: 20px; padding: 0 5px; border-radius: 10px; background: rgba(255, 217, 168, 0.2); color: #ffd9a8; font: inherit; text-align: center; }
-    body.talking #emote-bar { display: none; }
+    body.talking #emote-bar, body.talking #menu-button, body.talking .npc-world-label { display: none; }
+    #purpose-statement.shown { color: rgba(255, 248, 235, 0.95); }
 
     #note-panel { position: fixed; inset: 0; z-index: 550; display: none; align-items: center; justify-content: center; padding: 20px; background: rgba(4, 3, 14, 0.5); cursor: default; }
     #note-panel.open { display: flex; }
