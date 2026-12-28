@@ -184,6 +184,7 @@ class BehaviorEngine {
 
     return {
       role:      roleData.id,
+      statementIndex: idx, // lets the text be shown in another language later
       display:   roleData.display_name,
       archetype: roleData.archetype,
       statement: template.replace('DYNAMIC_BEHAVIOR_PATTERN', pattern),

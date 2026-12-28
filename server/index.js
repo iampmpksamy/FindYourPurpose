@@ -15,6 +15,7 @@ const NPCStateMachine = require('./game/NPCStateMachine');
 const InnerVoiceManager = require('./game/InnerVoiceManager');
 const AtmosphereEngine  = require('./game/AtmosphereEngine');
 const ProgressStore     = require('./game/ProgressStore');
+const Localizer         = require('./game/Localizer');
 
 // ─── Setup ────────────────────────────────────────────────────────────────────
 
@@ -204,10 +205,15 @@ io.on('connection', (socket) => {
   // Without this handler the player's chosen name is silently dropped
   // and session.playerName remains as socket.id forever.
   onEvent(socket, CLIENT_EVENTS.PLAYER_SET_NAME, (data) => {
+    if (Localizer.isLanguage(data.language)) session.language = data.language;
     if (!data.name) return;
     const name = String(data.name).trim().slice(0, 24) || 'Stranger';
     session.playerName = name;
     console.log(`[Session] ${socket.id} → name: "${name}"`);
+  });
+
+  onEvent(socket, CLIENT_EVENTS.SET_LANGUAGE, (data) => {
+    if (Localizer.isLanguage(data.language)) session.language = data.language;
   });
 
   // ── Movement ───────────────────────────────────────────────────────────────
@@ -259,7 +265,7 @@ io.on('connection', (socket) => {
 
     // Send NPC response back to client
     if (npcResponse) {
-      socket.emit(SERVER_EVENTS.NPC_DIALOGUE, { npcId, prompt: npcResponse, choices: [] });
+      socket.emit(SERVER_EVENTS.NPC_DIALOGUE, { npcId, prompt: Localizer.reply(dialogueId, choiceId, npcResponse, session.language), choices: [] });
     }
 
     // State change notification
@@ -307,18 +313,12 @@ io.on('connection', (socket) => {
     }
     session.openDialogue = { npcId, dialogueId: dialogue.id };
 
-    // Sanitize choices for client (strip server-only fields)
-    const clientChoices = dialogue.choices.map(c => ({
-      id:   c.id,
-      text: c.text,
-    }));
-
+    // Only what the player may see, in their language
+    const pattern = Localizer.behavior(session.getTopBehavior(), session.getTopBehaviorPattern(), session.language);
     socket.emit(SERVER_EVENTS.NPC_DIALOGUE, {
       npcId,
       dialogueId: dialogue.id,
-      preamble:   dialogue.npc_preamble,
-      prompt:     dialogue.prompt.replace('[DYNAMIC_BEHAVIOR_PATTERN]', session.getTopBehaviorPattern()),
-      choices:    clientChoices,
+      ...Localizer.dialogue(dialogue, session.language, pattern),
     });
 
     // After the dialogue, so an inner voice waits its turn instead of pre-empting it
@@ -474,7 +474,7 @@ function fireInnerVoice(socket, session, triggerId) {
   if (voice) {
     socket.emit(SERVER_EVENTS.INNER_VOICE_FIRE, {
       voiceId: voice.id,
-      text:    voice.text,
+      text:    Localizer.voice(voice, session.language),
     });
   }
 }
@@ -500,7 +500,7 @@ function handleRoleLock(socket, session, lockResult) {
   const manager = new InnerVoiceManager(session);
   const voice   = manager.checkById('iv_10_purpose_threshold');
   if (voice) {
-    socket.emit(SERVER_EVENTS.INNER_VOICE_FIRE, { voiceId: voice.id, text: voice.text });
+    socket.emit(SERVER_EVENTS.INNER_VOICE_FIRE, { voiceId: voice.id, text: Localizer.voice(voice, session.language) });
   }
 
   // Delay reveal slightly so Inner Voice plays first
@@ -511,7 +511,7 @@ function handleRoleLock(socket, session, lockResult) {
 function schedulePurposeReveal(socket, session, delayMs) {
   setTimeout(() => {
     if (!socket.connected) return; // shown on their next visit instead
-    socket.emit(SERVER_EVENTS.PURPOSE_REVEAL, session.purposeStatement);
+    socket.emit(SERVER_EVENTS.PURPOSE_REVEAL, Localizer.purpose(session.purposeStatement, session.language));
     session.purposeSeen = true;
     saveProgress(session);
   }, delayMs);

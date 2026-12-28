@@ -43,6 +43,7 @@ export const PATHS = {
 // ── Client → Server events ────────────────────────────────────────────────────
 export const CLIENT_EVENTS = {
   PLAYER_SET_NAME:  'player:setName',
+  SET_LANGUAGE:      'player:setLanguage',
   PLAYER_MOVE:      'player:move',
   PLAYER_INTERACT:  'player:interact',
   PLAYER_STILL:     'player:still',

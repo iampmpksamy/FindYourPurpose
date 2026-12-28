@@ -43,6 +43,7 @@ const PATHS = {
 // ─── Client → Server events ───────────────────────────────────────────────────
 const CLIENT_EVENTS = {
   PLAYER_SET_NAME:   "player:setName",     // sent once after connect
+  SET_LANGUAGE:      "player:setLanguage",
   PLAYER_MOVE:       "player:move",
   PLAYER_INTERACT:   "player:interact",
   PLAYER_STILL:      "player:still",

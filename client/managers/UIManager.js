@@ -24,6 +24,7 @@ import { DialogueUI }           from '../ui/DialogueUI.js';
 import { InnerVoiceOverlay }    from '../ui/InnerVoiceOverlay.js';
 import { InteractionIndicator } from '../ui/InteractionIndicator.js';
 import { PurposeReveal }        from '../ui/PurposeReveal.js';
+import { t }                    from '../i18n.js';
 import { TIMING }               from '../utils/Transitions.js';
 
 // ── Transition timing ─────────────────────────────────────────────────────────
@@ -223,7 +224,7 @@ export class UIManager {
    */
   onNPCStateChange(npcId, newState) {
     if (newState === 'FRACTURED') {
-      window.__game?.addNotification?.(`${npcId} has withdrawn`);
+      window.__game?.addNotification?.(t('note.withdrawn', { name: t(`npc.${npcId}`) }));
       this._npcReactions?.resetGlow(npcId);
     }
   }
