@@ -25,7 +25,7 @@ class BehaviorEngine {
     session.logEvent(eventType, meta);
     session.updateDepthLevel();
 
-    const result = { worldEffects: [], npcEffects: [], innerVoiceTrigger: null };
+    const result = { worldEffects: [], npcEffects: [], innerVoiceTrigger: null, postChecks: [] };
 
     const matched = this._matchTriggers(eventType, meta, session);
 
@@ -52,9 +52,8 @@ class BehaviorEngine {
         result.innerVoiceTrigger = trigger.inner_voice_trigger;
       }
 
-      // trigger.post_check (village path + excluded NPC) is deliberately not run:
-      // no excluded NPC exists in the world yet, so every player would be
-      // penalised for ignoring someone who isn't there.
+      // Something to look back on a moment later, e.g. walking past Nila
+      if (trigger.post_check) result.postChecks.push(trigger.post_check);
     }
 
     return result;

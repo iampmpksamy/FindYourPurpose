@@ -49,6 +49,9 @@ export const PATHS = [
   [[9, 72], [18, 71], [26, 69]],
 ];
 
+/** From Nila's place outside the wall to theirs in the square */
+export const NILA_WAY_IN = [[-5.4, -9.6], [-2, -10.4], [-1.5, -20], [-1.5, -31], [-2.6, -37.4]];
+
 /** Closed loop Sable wanders along; keep it clear of walls and trees */
 export const SABLE_ROUTE = [
   [-1.6, -31], [-1.6, -20], [-1.8, -9], [-4, 3], [3, 15], [-3, 33], [1, 52],

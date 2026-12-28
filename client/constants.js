@@ -11,6 +11,7 @@ export const NPC_IDS = {
   HERALD: 'herald',
   KAEL:   'kael',
   PIP:    'pip',
+  NILA:   'nila',
 };
 
 export const NPC_STATES = {
@@ -115,6 +116,7 @@ export const NPC_VISUALS = {
   herald: { color: '#2D7D7D', archetype: 'Scholar Without a Name',   lightIntensity: 0.5 },
   kael:   { color: '#8090a0', archetype: 'Exile on the Tower Steps', lightIntensity: 0.4 },
   pip:    { color: '#F0DFA0', archetype: 'Eternal Child',            lightIntensity: 0.8 },
+  nila:   { color: '#A9A4C8', archetype: 'Someone Outside the Wall', lightIntensity: 0.35 },
 };
 
 // ── NPC world positions (mirrors npcs.json — source of truth is server) ───────
@@ -125,6 +127,7 @@ export const NPC_POSITIONS = {
   herald: { x: 23.5, y: 0, z: 66 },
   kael:   { x: 6.4, y: 0, z: 84.5 },
   pip:    { x: 3,   y: 0, z: -8  },
+  nila:   { x: -6.6, y: 0, z: -11.2 }, // until invited in; then see NILA_WAY_IN in world/layout.js
 };
 
 // ── Role display labels ───────────────────────────────────────────────────────

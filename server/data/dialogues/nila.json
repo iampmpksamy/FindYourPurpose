@@ -1,0 +1,190 @@
+{
+  "npc_id": "nila",
+  "dialogues": [
+    {
+      "id": "nila_first_meet",
+      "trigger": "player_approaches_nila",
+      "required_state": "CLOSED",
+      "prompt": "The gate's that way. So is the music. You don't have to stop.",
+      "npc_preamble": "Someone sits on a crate outside the wall, with their back to the music. They have heard you, and are waiting for you to go past.",
+      "choices": [
+        {
+          "id": "A",
+          "text": "I'd like to stop.",
+          "axes_delta": { "Connection": 2 },
+          "trust_delta": 2,
+          "flags_set": [],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": "Oh. [They move over on the crate, though there was already room.] People mostly slow down. Stopping is different. I'm Nila."
+        },
+        {
+          "id": "B",
+          "text": "Why aren't you inside?",
+          "axes_delta": { "Reflection": 1 },
+          "trust_delta": 1,
+          "flags_set": [],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": "That's a longer answer than people have time for. Come back when you've heard the band. I'm Nila, by the way."
+        },
+        {
+          "id": "C",
+          "text": "[Listen to the music from here for a while]",
+          "axes_delta": { "Integration": 2 },
+          "trust_delta": 3,
+          "flags_set": [],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": "... It's better from here than you'd think. You can hear where they go wrong. I'm Nila."
+        }
+      ]
+    },
+    {
+      "id": "nila_outside",
+      "trigger": "player_approaches_nila",
+      "required_state": "OPEN",
+      "prompt": "Nobody ever told me I couldn't come in. That's the thing. Nobody told me anything. After a while you stop standing where people have to decide about you.",
+      "npc_preamble": "Nila's foot is keeping time with the drum. It stops when you look.",
+      "choices": [
+        {
+          "id": "A",
+          "text": "Come in with me. We'll walk together.",
+          "axes_delta": { "Connection": 3 },
+          "trust_delta": 4,
+          "flags_set": ["nila_invited"],
+          "world_effect": "warmth_filter",
+          "inner_voice_trigger": null,
+          "npc_response": "Next to me? Not in front? ... All right. If I turn round halfway, don't say anything. Just turn round too."
+        },
+        {
+          "id": "B",
+          "text": "What would make it easier?",
+          "axes_delta": { "Reflection": 2 },
+          "trust_delta": 2,
+          "flags_set": [],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": "Someone walking beside me, I think. Not pulling. I've thought about it more than I should admit."
+        },
+        {
+          "id": "C",
+          "text": "Maybe they don't know you're here.",
+          "axes_delta": { "Expansion": 1 },
+          "trust_delta": 1,
+          "flags_set": [],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": "They know. They don't mean anything by it. That's the part I could never explain to anyone."
+        }
+      ]
+    },
+    {
+      "id": "nila_inside",
+      "trigger": "player_approaches_nila",
+      "required_state": "VULNERABLE",
+      "prompt": "I know two of the steps now. The rest I'm making up. Either nobody's noticed, or they have, and it doesn't matter. Which do you think it is?",
+      "npc_preamble": "Nila is out of breath, and has a paper lantern stuck in their hair, and does not know it.",
+      "choices": [
+        {
+          "id": "A",
+          "text": "It doesn't matter.",
+          "axes_delta": { "Integration": 2 },
+          "trust_delta": 1,
+          "flags_set": [],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": "No. It really doesn't. I spent such a long time thinking it was the only thing that did."
+        },
+        {
+          "id": "B",
+          "text": "I noticed. It looks good.",
+          "axes_delta": { "Connection": 2 },
+          "trust_delta": 1,
+          "flags_set": [],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": "[Nila laughs, and misses both of the steps they know.]"
+        },
+        {
+          "id": "C",
+          "text": "Do you miss the quiet?",
+          "axes_delta": { "Reflection": 2 },
+          "trust_delta": 1,
+          "flags_set": [],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": "A little. The crate's still there. It's nice to know it's a crate now, and not a place."
+        }
+      ]
+    },
+    {
+      "id": "nila_fractured",
+      "trigger": "player_approaches_nila",
+      "required_state": "FRACTURED",
+      "prompt": "It's fine. You stopped, and then you didn't. I'm used to the second one.",
+      "npc_preamble": "Nila has turned the crate around, so that it faces nothing at all.",
+      "choices": [
+        {
+          "id": "A",
+          "text": "I'm sorry. I want to stay this time.",
+          "axes_delta": { "Integration": 1 },
+          "trust_delta": 1,
+          "flags_set": [],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": "Then stay. Don't tell me about it. Sit, until it stops feeling like you're about to leave."
+        },
+        {
+          "id": "B",
+          "text": "[Go]",
+          "axes_delta": {},
+          "trust_delta": 0,
+          "flags_set": [],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": null
+        }
+      ]
+    },
+    {
+      "id": "nila_forgiven",
+      "trigger": "after_atonement",
+      "required_state": "OPEN",
+      "prompt": "You were still here at the end of the song. I looked twice.",
+      "npc_preamble": "For a while there was only the drum, and the two of you not saying anything about it.",
+      "choices": [
+        {
+          "id": "A",
+          "text": "It was a good song.",
+          "axes_delta": { "Connection": 2 },
+          "trust_delta": 2,
+          "flags_set": ["nila_reconciled"],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": "It was, wasn't it? It's always sounded different when I was the only one hearing it."
+        },
+        {
+          "id": "B",
+          "text": "I should have stayed before.",
+          "axes_delta": { "Integration": 2 },
+          "trust_delta": 2,
+          "flags_set": ["nila_reconciled"],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": "Yes. But I'd rather have the person who comes back than the one who never thinks about it."
+        },
+        {
+          "id": "C",
+          "text": "[Tap the next beat on the crate]",
+          "axes_delta": { "Reflection": 1, "Connection": 1 },
+          "trust_delta": 2,
+          "flags_set": ["nila_reconciled"],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": "[Nila taps the one after it.]"
+        }
+      ]
+    }
+  ]
+}

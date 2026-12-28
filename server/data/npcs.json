@@ -234,6 +234,50 @@
         "asks_deep_questions": true,
         "grants_curiosity_points": true
       }
+    },
+    {
+      "id": "nila",
+      "name": "Nila",
+      "archetype": "Someone Outside the Wall",
+      "core_emotion": "Loneliness",
+      "location": {
+        "scene": "village_wall",
+        "world_pos": {
+          "x": -6.6,
+          "y": 0,
+          "z": -11.2
+        },
+        "inside_pos": {
+          "x": -2.6,
+          "y": 0,
+          "z": -37.4
+        }
+      },
+      "aura_color": "#A9A4C8",
+      "initial_state": "CLOSED",
+      "state_transitions": {
+        "CLOSED": {
+          "to_OPEN": {
+            "conditions": [
+              {
+                "type": "interaction_count",
+                "operator": ">=",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "OPEN": {
+          "to_VULNERABLE": {
+            "conditions": [
+              {
+                "type": "choice_flag",
+                "flag": "nila_invited"
+              }
+            ]
+          }
+        }
+      }
     }
   ]
 }

@@ -310,6 +310,45 @@
           "npc_response": "It was right at your feet. I don't know how much closer business gets."
         }
       ]
+    },
+    {
+      "id": "mira_heard_nila",
+      "trigger": "sable_passed_by",
+      "news": "nila_vulnerable",
+      "prompt": "Nila's dancing. Did you know? All those nights on that crate, and my gate was never closed to them. I just never once said so out loud.",
+      "npc_preamble": "Mira is standing a little inside the gate tonight, where she can see the square.",
+      "choices": [
+        {
+          "id": "A",
+          "text": "You could tell them now.",
+          "axes_delta": { "Connection": 2 },
+          "trust_delta": 2,
+          "flags_set": [],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": "[She straightens her shawl.] I could. It's a strange thing to be nervous about, at my age."
+        },
+        {
+          "id": "B",
+          "text": "A gate can look closed from outside.",
+          "axes_delta": { "Reflection": 2 },
+          "trust_delta": 2,
+          "flags_set": [],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": "I built it. I only ever looked at it from in here. I'll go and stand on the other side tomorrow, and see."
+        },
+        {
+          "id": "C",
+          "text": "They only needed someone to walk with.",
+          "axes_delta": { "Integration": 2 },
+          "trust_delta": 2,
+          "flags_set": [],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": "Then I'll remember that. A lamp isn't the same as an invitation."
+        }
+      ]
     }
   ]
 }

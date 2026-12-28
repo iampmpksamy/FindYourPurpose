@@ -16,6 +16,7 @@ const MANNER = {
   herald: { pitch: 1.05, rate: 1.12, gender: 'm' },
   kael:   { pitch: 0.65, rate: 0.86, gender: 'm' },
   pip:    { pitch: 1.65, rate: 1.03, gender: 'f' },
+  nila:   { pitch: 1.2,  rate: 0.88, gender: 'f' },
   inner:  { pitch: 0.85, rate: 0.82, gender: 'f' },
 };
 

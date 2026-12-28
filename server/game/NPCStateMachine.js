@@ -12,6 +12,7 @@ const dialogueFiles  = {
   herald: require('../data/dialogues/herald.json'),
   kael:   require('../data/dialogues/kael.json'),
   pip:    require('../data/dialogues/pip.json'),
+  nila:   require('../data/dialogues/nila.json'),
 };
 
 /** npcs.json keys transitions as "to_OPEN"; the state itself is "OPEN" */

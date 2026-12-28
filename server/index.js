@@ -223,6 +223,7 @@ io.on('connection', (socket) => {
     token,
     purpose: session.purposeSeen ? session.purposeStatement : null,
     pipFall: session.pipFall,
+    nilaInside: session.hasNPCFlag(NPC_IDS.NILA, 'nila_invited'),
   });
 
   const sessionTimer = startSessionTimer(session, socket);
@@ -356,6 +357,8 @@ io.on('connection', (socket) => {
     const { npcId } = data;
     if (!VALID_NPCS.has(npcId)) return;
 
+    if (npcId === NPC_IDS.NILA) session.setNPCFlag(npcId, 'nila_acknowledged');
+
     // Process base event
     const meta = { npcId };
     if (npcId === NPC_IDS.PIP && session.pipFellAt) {
@@ -477,6 +480,12 @@ io.on('connection', (socket) => {
     clearTimeout(session.sitTimer);
     if (data.emote === 'sit') keepCompany(socket, session);
 
+    // A wave or a nod is enough for Nila to have been seen
+    const nila = Atonement.whereIs(session, NPC_IDS.NILA);
+    if (Math.hypot(session.position.x - nila.x, session.position.z - nila.z) <= 10) {
+      session.setNPCFlag(NPC_IDS.NILA, 'nila_acknowledged');
+    }
+
     for (const [id, other] of sessions) {
       if (other === session) continue;
       const distance = distanceBetween(session, other);
@@ -528,6 +537,8 @@ function handleEngineResult(socket, session, result) {
   if (result.innerVoiceTrigger) {
     fireInnerVoice(socket, session, result.innerVoiceTrigger);
   }
+
+  for (const check of result.postChecks || []) lookBack(socket, session, check);
 }
 
 /** Sitting quietly beside Kael or Pip is how they come back */
@@ -553,6 +564,15 @@ function resolvePipFall(socket, session, outcome) {
   session.pipFellAt = null;
   npcMachine.recordNews(session, `pip_${outcome}`);
   socket.emit(SERVER_EVENTS.PIP_RESOLVED, { outcome });
+}
+
+/** Runs a trigger's post_check: consequences, unless the player did the thing in time */
+function lookBack(socket, session, { delay_ms, unless_flag, then }) {
+  setTimeout(() => {
+    if (!socket.connected || session.hasNPCFlag(unless_flag.npc_id, unless_flag.flag)) return;
+    session.applyAxesDelta(then.axes_delta || {});
+    if (then.inner_voice_trigger) fireInnerVoice(socket, session, then.inner_voice_trigger);
+  }, delay_ms);
 }
 
 function handleNPCEffect(socket, session, effect) {

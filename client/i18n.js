@@ -93,7 +93,7 @@ const TEXT = {
     'hint.pick': 'pick up',
     'hint.look': 'look closely',
     'hint.place': 'leave the letter',
-    'npc.mira': 'Mira', 'npc.dorian': 'Dorian', 'npc.sable': 'Sable', 'npc.herald': 'The Herald', 'npc.kael': 'Kael', 'npc.pip': 'Pip',
+    'npc.mira': 'Mira', 'npc.dorian': 'Dorian', 'npc.sable': 'Sable', 'npc.herald': 'The Herald', 'npc.kael': 'Kael', 'npc.pip': 'Pip', 'npc.nila': 'Nila',
     'role.GUIDE': 'The Guide', 'role.BUILDER': 'The Builder', 'role.SEEKER': 'The Seeker', 'role.CONNECTOR': 'The Connector',
   },
   ta: {
@@ -180,7 +180,7 @@ const TEXT = {
     'hint.pick': 'எடு',
     'hint.look': 'உற்றுப் பார்',
     'hint.place': 'கடிதத்தை வை',
-    'npc.mira': 'மீரா', 'npc.dorian': 'டோரியன்', 'npc.sable': 'சேபிள்', 'npc.herald': 'ஹெரால்ட்', 'npc.kael': 'கேல்', 'npc.pip': 'பிப்',
+    'npc.mira': 'மீரா', 'npc.dorian': 'டோரியன்', 'npc.sable': 'சேபிள்', 'npc.herald': 'ஹெரால்ட்', 'npc.kael': 'கேல்', 'npc.pip': 'பிப்', 'npc.nila': 'நிலா',
     'role.GUIDE': 'வழிகாட்டி', 'role.BUILDER': 'படைப்பாளர்', 'role.SEEKER': 'தேடுபவர்', 'role.CONNECTOR': 'இணைப்பாளர்',
   },
 };
