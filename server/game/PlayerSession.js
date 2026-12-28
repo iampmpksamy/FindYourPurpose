@@ -76,6 +76,7 @@ class PlayerSession {
     // ── Triggers + dialogue ───────────────────────────────────────────────────
     this.pendingChecks    = [];        // triggers whose post_check has yet to run
     this.triggerFiredAt   = new Map(); // triggerId → timestamp (fires_once, cooldown_ms)
+    this.entered          = false;      // has gone past the start screen on this visit
     this.notesRead        = new Set();  // note ids, so each counts once
     this.nearSince        = new Map();  // playerId → when they came close
     this.lastEmoteAt      = 0;

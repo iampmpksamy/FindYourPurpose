@@ -251,3 +251,24 @@ test('Nila: passed by, greeted, and invited in', { timeout: 30_000 }, async (t) 
   assert.equal(await talk(back.socket, 'B'), 'nila_inside');
   assert.equal((await later).voiceId, 'iv_06_village_path_exclusion');
 });
+
+test('the player count follows who is really in the world', { timeout: 20_000 }, async (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fyp-'));
+  const port = await freePort();
+  const server = await startServer(port, dir);
+  const sockets = [];
+  t.after(() => { sockets.forEach(s => s.close()); server.kill('SIGKILL'); fs.rmSync(dir, { recursive: true, force: true }); });
+  const stats = async () => { await new Promise(r => setTimeout(r, 200)); return (await fetch(`http://127.0.0.1:${port}/stats`)).json(); };
+  const enter = async (token) => { const p = await join(port, token); sockets.push(p.socket); return p; };
+
+  const ann = await enter(), bob = await enter();
+  assert.deepEqual(await stats(), { online: 0, today: 0, total: 0 }); // connected, but not in yet
+  ann.socket.emit('player:setName', { name: 'Ann' });
+  ann.socket.emit('player:setName', { name: 'Ann' });
+  bob.socket.emit('player:setName', { name: 'Bob' });
+  assert.deepEqual(await stats(), { online: 2, today: 2, total: 2 });
+  const again = await enter(ann.ready.token); // a second tab takes over
+  again.socket.emit('player:setName', { name: 'Ann' });
+  bob.socket.close();
+  assert.deepEqual(await stats(), { online: 1, today: 2, total: 2 });
+});

@@ -598,6 +598,7 @@
     .language-choice button:hover, .toggle:hover { border-color: rgba(255, 210, 160, 0.8); }
     .language-choice button[aria-pressed="true"], .toggle[aria-pressed="true"] { background: #ffd9a8; border-color: #ffd9a8; color: #241a2e; }
 
+    .player-count { min-height: 1.5em; color: rgba(255, 217, 168, 0.85); font: 400 0.85rem/1.5 'Inter', 'Noto Sans Tamil', sans-serif; }
     .start-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 22px; }
     .start-links button {
       background: none;
@@ -845,6 +846,7 @@
         <button type="button" data-menu="about" data-i18n="menu.about">About</button>
         <button type="button" data-menu="settings" data-i18n="menu.settings">Settings</button>
       </div>
+      <p class="player-count" aria-live="off"></p>
     </div>
   </div>
 
@@ -870,6 +872,7 @@
         <label class="setting"><span data-i18n="set.music">Music</span><input id="set-music" type="range" min="0" max="100" /></label>
         <label class="setting"><span data-i18n="set.sound">Nature sounds</span><input id="set-sound" type="range" min="0" max="100" /></label>
         <div class="setting"><span id="set-voice-label" data-i18n="set.voice">Voices</span><button type="button" id="set-voice" class="toggle" aria-describedby="set-voice-label"></button></div>
+        <p class="player-count"></p>
         <p id="set-no-voice" class="menu-note" data-i18n="set.noVoice" hidden></p>
       </section>
 
