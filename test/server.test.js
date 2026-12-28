@@ -230,6 +230,15 @@ test('Nila: passed by, greeted, and invited in', { timeout: 30_000 }, async (t) 
   assert.deepEqual(passer.voices, ['iv_06_village_path_exclusion']);
   assert.deepEqual(greeter.voices, []);
 
+  // Leaving within those five seconds does not make it go away
+  const hasty = await enter();
+  hasty.socket.emit('player:path', { pathName: 'village' });
+  await new Promise(r => setTimeout(r, 300));
+  hasty.socket.close();
+  await new Promise(r => setTimeout(r, 200));
+  const again = await enter(hasty.ready.token);
+  const later = once(again.socket, 'innerVoice:fire');
+
   assert.equal(greeter.ready.nilaInside, false);
   assert.equal(await talk(greeter.socket, 'A'), 'nila_first_meet');
   const joined = new Promise((resolve) => greeter.socket.on('npc:stateChange', (d) => d.newState === 'VULNERABLE' && resolve(d)));
@@ -240,4 +249,5 @@ test('Nila: passed by, greeted, and invited in', { timeout: 30_000 }, async (t) 
   const back = await enter(greeter.ready.token);
   assert.equal(back.ready.nilaInside, true);
   assert.equal(await talk(back.socket, 'B'), 'nila_inside');
+  assert.equal((await later).voiceId, 'iv_06_village_path_exclusion');
 });

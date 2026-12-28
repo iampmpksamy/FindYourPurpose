@@ -74,6 +74,7 @@ class PlayerSession {
     this.lastVoiceFiredAt = 0;
 
     // ── Triggers + dialogue ───────────────────────────────────────────────────
+    this.pendingChecks    = [];        // triggers whose post_check has yet to run
     this.triggerFiredAt   = new Map(); // triggerId → timestamp (fires_once, cooldown_ms)
     this.notesRead        = new Set();  // note ids, so each counts once
     this.nearSince        = new Map();  // playerId → when they came close
@@ -241,6 +242,7 @@ class PlayerSession {
       innerVoiceFired:    [...this.innerVoiceFired],
       lastVoiceFiredAt:   this.lastVoiceFiredAt,
       triggerFiredAt:     [...this.triggerFiredAt],
+      pendingChecks:      this.pendingChecks,
       pathsTaken:         this.pathsTaken,
       locationsVisited:   [...this.locationsVisited],
       playerInteractions: this.playerInteractions,
@@ -267,7 +269,7 @@ class PlayerSession {
 
     for (const key of [
       'playerName', 'displayName', 'language', 'role', 'roleLocked', 'roleLockedAt', 'purposeAsked',
-      'behaviorLog', 'lastVoiceFiredAt', 'pathsTaken', 'playerInteractions', 'pipFall', 'atonement', 'news', 'mirrorMomentDone',
+      'behaviorLog', 'lastVoiceFiredAt', 'pathsTaken', 'playerInteractions', 'pipFall', 'atonement', 'news', 'pendingChecks', 'mirrorMomentDone',
       'auraColor', 'purposeRevealed', 'purposeStatement', 'purposeSeen',
     ]) {
       if (saved[key] !== undefined) this[key] = saved[key];

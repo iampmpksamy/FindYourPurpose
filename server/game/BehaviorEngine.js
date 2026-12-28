@@ -53,10 +53,17 @@ class BehaviorEngine {
       }
 
       // Something to look back on a moment later, e.g. walking past Nila
-      if (trigger.post_check) result.postChecks.push(trigger.post_check);
+      if (trigger.post_check) {
+        session.pendingChecks.push(trigger.id); // kept in the save until it has run
+        result.postChecks.push(trigger.id);
+      }
     }
 
     return result;
+  }
+
+  getPostCheck(triggerId) {
+    return triggers.find((t) => t.id === triggerId)?.post_check;
   }
 
   // ─── Trigger matching ───────────────────────────────────────────────────────

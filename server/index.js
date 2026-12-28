@@ -166,6 +166,7 @@ function openSession(socket) {
 // ─── Session timers ───────────────────────────────────────────────────────────
 
 const TIMER_MS = 30_000;
+const INTRO_MS = 15_000; // the opening sequence, with some room
 
 /** Fires session milestone checks every 30 seconds per player */
 function startSessionTimer(session, socket) {
@@ -257,9 +258,12 @@ io.on('connection', (socket) => {
     });
   }
 
+  // Something from last time they had not heard about yet. Wait out the intro.
+  for (const triggerId of session.pendingChecks) lookBack(socket, session, triggerId, INTRO_MS);
+
   // They left between earning their purpose and seeing it. Wait out the intro.
   if (session.purposeRevealed && !session.purposeSeen) {
-    schedulePurposeReveal(socket, session, 15_000);
+    schedulePurposeReveal(socket, session, INTRO_MS);
   }
 
   // ── Player name ────────────────────────────────────────────────────────────
@@ -538,7 +542,7 @@ function handleEngineResult(socket, session, result) {
     fireInnerVoice(socket, session, result.innerVoiceTrigger);
   }
 
-  for (const check of result.postChecks || []) lookBack(socket, session, check);
+  for (const triggerId of result.postChecks || []) lookBack(socket, session, triggerId);
 }
 
 /** Sitting quietly beside Kael or Pip is how they come back */
@@ -566,13 +570,19 @@ function resolvePipFall(socket, session, outcome) {
   socket.emit(SERVER_EVENTS.PIP_RESOLVED, { outcome });
 }
 
-/** Runs a trigger's post_check: consequences, unless the player did the thing in time */
-function lookBack(socket, session, { delay_ms, unless_flag, then }) {
+/**
+ * Runs a trigger's post_check: consequences, unless the player did the thing in
+ * time. If they leave before it runs, it waits in their save for the next visit.
+ */
+function lookBack(socket, session, triggerId, delayMs) {
+  const check = behaviorEngine.getPostCheck(triggerId);
   setTimeout(() => {
-    if (!socket.connected || session.hasNPCFlag(unless_flag.npc_id, unless_flag.flag)) return;
-    session.applyAxesDelta(then.axes_delta || {});
-    if (then.inner_voice_trigger) fireInnerVoice(socket, session, then.inner_voice_trigger);
-  }, delay_ms);
+    if (!socket.connected) return;
+    session.pendingChecks = session.pendingChecks.filter((id) => id !== triggerId);
+    if (!check || session.hasNPCFlag(check.unless_flag.npc_id, check.unless_flag.flag)) return;
+    session.applyAxesDelta(check.then.axes_delta || {});
+    if (check.then.inner_voice_trigger) fireInnerVoice(socket, session, check.then.inner_voice_trigger);
+  }, delayMs ?? check?.delay_ms);
 }
 
 function handleNPCEffect(socket, session, effect) {
