@@ -121,6 +121,7 @@ const THRESHOLDS = {
   NOTE_MAX_CHARS:           80,
   NOTE_TTL_MS:              24 * 60 * 60 * 1000, // 24 hours
   NPC_DISMISS_COUNT:        3,    // clicks away before FRACTURED
+  NEWS_TRAVEL_MS:           90 * 1000,        // before others know what the player did
   PIP_HELP_WINDOW_MS:       8 * 1000,         // time to stop for Pip after the fall
   NPC_RETURN_TRUST_BONUS:   2,    // trust on 2nd visit
   SESSION_RESUME_MS:        10 * 60 * 1000,  // back within 10 min = same session

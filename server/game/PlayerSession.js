@@ -93,6 +93,7 @@ class PlayerSession {
     this.locationsVisited   = new Set();
     this.playerInteractions = 0;       // count of proximity events with other players
     this.pipFall            = null;    // null (not yet) | 'helped' | 'ignored'
+    this.news               = {};      // what Sable is telling others → playtime it happened
     this.atonement          = {};      // npcId → steps done to win them back
     this.sitTimer           = null;    // sitting beside someone who withdrew
     this.pipFellAt          = null;    // while Pip is on the ground
@@ -245,6 +246,7 @@ class PlayerSession {
       playerInteractions: this.playerInteractions,
       pipFall:            this.pipFall,
       atonement:          this.atonement,
+      news:               this.news,
       mirrorMomentDone:   this.mirrorMomentDone,
       activeSessionMs:    this.getActiveSessionMs(),
       totalPlaytimeMs:    this.getTotalPlaytimeMs(),
@@ -265,7 +267,7 @@ class PlayerSession {
 
     for (const key of [
       'playerName', 'displayName', 'language', 'role', 'roleLocked', 'roleLockedAt', 'purposeAsked',
-      'behaviorLog', 'lastVoiceFiredAt', 'pathsTaken', 'playerInteractions', 'pipFall', 'atonement', 'mirrorMomentDone',
+      'behaviorLog', 'lastVoiceFiredAt', 'pathsTaken', 'playerInteractions', 'pipFall', 'atonement', 'news', 'mirrorMomentDone',
       'auraColor', 'purposeRevealed', 'purposeStatement', 'purposeSeen',
     ]) {
       if (saved[key] !== undefined) this[key] = saved[key];
@@ -282,6 +284,9 @@ class PlayerSession {
         this.npcRelations[id] = { ...this.npcRelations[id], ...rel, flags: new Set(rel.flags) };
       }
     }
+
+    // Before the errand was a real one, Sable gave thanks without it. Do not send them again.
+    if (this.hasNPCFlag('sable', 'sable_delivery_completed')) this.setNPCFlag('sable', 'sable_message_delivered');
 
     // A quick return (dropped connection, page reload) continues the same session
     const total    = saved.totalPlaytimeMs || 0;

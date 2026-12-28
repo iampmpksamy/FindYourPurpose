@@ -40,13 +40,14 @@
           "inner_voice_trigger": null,
           "npc_response": "Most people don't ask that. Yes. Take this to Mira — she's at the gate. Don't read it unless you decide you need to."
         }
-      ]
+      ],
+      "forbidden_flags": ["sable_offered_help"]
     },
     {
       "id": "sable_message_delivery",
       "trigger": "player_delivers_sable_message",
       "required_state": "OPEN",
-      "required_flags": ["sable_offered_help"],
+      "required_flags": ["sable_message_delivered"],
       "prompt": "You did it. How did she seem?",
       "npc_preamble": "Sable is waiting where you left them.",
       "choices": [
@@ -80,7 +81,8 @@
           "inner_voice_trigger": null,
           "npc_response": "I figured you might. I wouldn't have given it to you if I didn't trust you with it. What did you think?"
         }
-      ]
+      ],
+      "forbidden_flags": ["sable_delivery_completed"]
     },
     {
       "id": "sable_about_self",
@@ -227,6 +229,37 @@
           "world_effect": null,
           "inner_voice_trigger": null,
           "npc_response": "You're listening now. That's the only time there is."
+        }
+      ]
+    },
+    {
+      "id": "sable_note_waiting",
+      "trigger": "player_carries_note",
+      "required_state": "OPEN",
+      "required_flags": ["sable_offered_help"],
+      "forbidden_flags": ["sable_message_delivered"],
+      "prompt": "It's still with you, I see. That's all right. Some notes need to be carried for a while before they're ready.",
+      "npc_preamble": "Sable glances at your pocket, not at you. There is no hurry in it.",
+      "choices": [
+        {
+          "id": "A",
+          "text": "I'm on my way. She's at the gate?",
+          "axes_delta": { "Connection": 1 },
+          "trust_delta": 1,
+          "flags_set": [],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": "Always. Look for the lamp. If you see the lamp, you've found her."
+        },
+        {
+          "id": "B",
+          "text": "What if she doesn't want it?",
+          "axes_delta": { "Reflection": 1 },
+          "trust_delta": 1,
+          "flags_set": [],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": "Then she'll have been asked. That's most of what a note is for."
         }
       ]
     }

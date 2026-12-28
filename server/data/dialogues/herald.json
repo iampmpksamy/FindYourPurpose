@@ -190,6 +190,45 @@
           "npc_response": "Thank you. Oh, there's a thumbprint on it. Yours. I'll keep that. That's data."
         }
       ]
+    },
+    {
+      "id": "herald_heard_mira",
+      "trigger": "sable_passed_by",
+      "news": "mira_vulnerable",
+      "prompt": "Is it true about Mira? Sable says she sat down. Sat! At the gate! I have eleven years of observations and not one of them has a chair in it. What changed?",
+      "npc_preamble": "The Herald is writing on the back of another note, having run out of front.",
+      "choices": [
+        {
+          "id": "A",
+          "text": "Someone asked how she was, and waited.",
+          "axes_delta": { "Connection": 2 },
+          "trust_delta": 2,
+          "flags_set": [],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": "And waited. The waiting is the variable! I've been asking people things for years, and then answering myself."
+        },
+        {
+          "id": "B",
+          "text": "That's hers to tell.",
+          "axes_delta": { "Integration": 2 },
+          "trust_delta": 3,
+          "flags_set": [],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": "Oh. Yes. [Draws a careful line through half a page.] Not everything true is mine to write down. I should write that down."
+        },
+        {
+          "id": "C",
+          "text": "I think she was just tired.",
+          "axes_delta": { "Reflection": 2 },
+          "trust_delta": 2,
+          "flags_set": [],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": "Tired. Eleven years, and I never once wrote 'tired'. I wrote 'vigilant'. That's a very different theory."
+        }
+      ]
     }
   ]
 }

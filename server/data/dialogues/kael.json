@@ -279,6 +279,84 @@
           "npc_response": "... All right. The step's big enough for two."
         }
       ]
+    },
+    {
+      "id": "kael_heard_pip_helped",
+      "trigger": "sable_passed_by",
+      "news": "pip_helped",
+      "prompt": "I'm told there's a new arrival who stops for small things. A child in the dirt, was it? People here mostly stop for towers.",
+      "npc_preamble": "Kael looks at you a moment longer than usual, as if checking you against a description.",
+      "choices": [
+        {
+          "id": "A",
+          "text": "Pip isn't a small thing.",
+          "axes_delta": { "Connection": 2 },
+          "trust_delta": 2,
+          "flags_set": [],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": "No. I walked that same road for years and couldn't have told you the kid's name. I can now."
+        },
+        {
+          "id": "B",
+          "text": "Who told you?",
+          "axes_delta": { "Expansion": 1 },
+          "trust_delta": 1,
+          "flags_set": [],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": "Someone with a heavy bag and light feet. In this place, what you do arrives before you."
+        },
+        {
+          "id": "C",
+          "text": "Anyone would have stopped.",
+          "axes_delta": { "Reflection": 1 },
+          "trust_delta": 1,
+          "flags_set": [],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": "That's the kindest wrong thing I've heard all day."
+        }
+      ]
+    },
+    {
+      "id": "kael_heard_dorian",
+      "trigger": "sable_passed_by",
+      "news": "dorian_vulnerable",
+      "prompt": "Sable brought me this. From Dorian. No message. He hasn't let a piece of that place leave his sight since he got here. What did you say to the man?",
+      "npc_preamble": "He turns a chip of pale stone over in his fingers. It is not from the tower.",
+      "choices": [
+        {
+          "id": "A",
+          "text": "I asked about the first thing he ever built.",
+          "axes_delta": { "Reflection": 2 },
+          "trust_delta": 2,
+          "flags_set": [],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": "Hm. Not the best thing. The first. I should have asked my people that, instead of showing them plans."
+        },
+        {
+          "id": "B",
+          "text": "Mostly I listened.",
+          "axes_delta": { "Connection": 2 },
+          "trust_delta": 2,
+          "flags_set": [],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": "Then you did more than the rest of us. I only ever told him it was tall."
+        },
+        {
+          "id": "C",
+          "text": "You could go and ask him.",
+          "axes_delta": { "Integration": 2 },
+          "trust_delta": 3,
+          "flags_set": [],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": "[He looks down the long path toward the village, and doesn't look away as fast as he used to.] ... I could. It isn't even far."
+        }
+      ]
     }
   ]
 }

@@ -44,9 +44,7 @@
             ]
           }
         }
-      },
-      "relay_to": ["sable"],
-      "relay_triggers": ["mira_opened", "mira_vulnerable_reached"]
+      }
     },
     {
       "id": "dorian",
@@ -87,9 +85,7 @@
             ]
           }
         }
-      },
-      "relay_to": ["sable"],
-      "relay_triggers": ["dorian_vulnerable_reached"]
+      }
     },
     {
       "id": "sable",
@@ -123,8 +119,6 @@
           }
         }
       },
-      "relay_receives_from": ["mira", "dorian", "herald", "kael"],
-      "relay_to": ["kael", "herald"],
       "special_behaviors": {
         "seeks_player_after_ms": 3600000,
         "carries_cross_npc_messages": true,

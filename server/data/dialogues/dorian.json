@@ -188,6 +188,45 @@
           "npc_response": "Good. So am I. That's the first honest review I've had."
         }
       ]
+    },
+    {
+      "id": "dorian_heard_amends",
+      "trigger": "sable_passed_by",
+      "news": "made_amends",
+      "prompt": "Sable tells me you broke something here, and then went back and mended it. With a person, I mean. In my trade we usually pull the thing down and start again.",
+      "npc_preamble": "Dorian is setting a cracked stone back into the wall instead of replacing it.",
+      "choices": [
+        {
+          "id": "A",
+          "text": "Some things are worth repairing.",
+          "axes_delta": { "Integration": 2 },
+          "trust_delta": 2,
+          "flags_set": [],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": "The join will show. It always shows. I'm starting to think that's the interesting part."
+        },
+        {
+          "id": "B",
+          "text": "I wasn't sure it would hold.",
+          "axes_delta": { "Reflection": 2 },
+          "trust_delta": 2,
+          "flags_set": [],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": "You never are, until you put weight on it. That was brave. I'd have drawn up plans for a month."
+        },
+        {
+          "id": "C",
+          "text": "They did most of the work.",
+          "axes_delta": { "Connection": 2 },
+          "trust_delta": 2,
+          "flags_set": [],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": "Forgiving is heavy lifting, yes. But somebody has to bring the stone."
+        }
+      ]
     }
   ]
 }
