@@ -106,13 +106,13 @@ export class NPCReactionSystem {
       state.inAwareRange = nowInAware;
 
       // ── NPC body rotation ────────────────────────────────────────────────────
-      if (dist < DIST_SENSE) {
+      if (dist < (obj.noticesAt ?? DIST_SENSE)) {
         // Face toward player
         const targetAngle = Math.atan2(dx, dz);
         const lerpFactor  = dist < DIST_AWARE ? TURN_AWARE : TURN_SENSE;
         const turn        = targetAngle - mesh.rotation.y; // the shorter way round
         mesh.rotation.y  += Math.atan2(Math.sin(turn), Math.cos(turn)) * lerpFactor;
-      } else if (id !== 'sable') { // Sable faces where they walk
+      } else if (id !== 'sable' && !obj.noticesAt) { // Sable faces where they walk; Nila looks away
         // Imperceptibly slow idle rotation — NPC is alive, not a statue
         mesh.rotation.y += TURN_IDLE;
       }

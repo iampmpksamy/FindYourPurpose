@@ -89,6 +89,10 @@ export function buildPlaces(scene, world) {
       house(x, z, Math.PI / 2 - a + Math.PI, w, d, h, walls[i % 4], roofs[i % 5]);
     }
 
+    // Nila's crate, just outside the wall
+    solid.at(-6.6, 0, -11.35, 0.5).add('box', WOOD_LIGHT, [0, 0.22, 0], [0.8, 0.46, 0.6]).add('box', WOOD, [0, 0.42, 0], [0.86, 0.07, 0.66]);
+    world.addCircle(-6.6, -11.35, 0.35, 1);
+
     // Fountain
     solid.at(cx, 0, cz);
     solid.add('cylinder', '#a79d94', [0, 0.3, 0], [4.2, 0.7, 4.2]);

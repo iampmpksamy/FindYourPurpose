@@ -6,7 +6,7 @@ const NPCStateMachine = require('../server/game/NPCStateMachine');
 const plans = require('../server/data/atonement.json');
 
 const npcs = new NPCStateMachine();
-const EVERYONE = ['mira', 'dorian', 'sable', 'herald', 'kael', 'pip'];
+const EVERYONE = ['mira', 'dorian', 'sable', 'herald', 'kael', 'pip', 'nila'];
 const hurt = (npcId) => {
   const s = new PlayerSession('a', 'a');
   for (let i = 0; i < 3; i++) if (npcs.recordDismiss(npcId, s).shouldFracture) s.setNPCState(npcId, 'FRACTURED');

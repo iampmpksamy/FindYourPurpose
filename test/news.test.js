@@ -36,7 +36,7 @@ test('a withdrawn Mira does not take the note, but will later', () => {
 test('news reaches the right person, after a while, once, and only if they know you', () => {
   const cases = {
     pip_helped: ['kael', 'kael_heard_pip_helped'], pip_ignored: ['mira', 'mira_heard_pip_ignored'],
-    dorian_vulnerable: ['kael', 'kael_heard_dorian'], mira_vulnerable: ['herald', 'herald_heard_mira'], made_amends: ['dorian', 'dorian_heard_amends'],
+    dorian_vulnerable: ['kael', 'kael_heard_dorian'], mira_vulnerable: ['herald', 'herald_heard_mira'], made_amends: ['dorian', 'dorian_heard_amends'], nila_vulnerable: ['mira', 'mira_heard_nila'],
   };
   for (const [news, [npcId, id]] of Object.entries(cases)) {
     const s = new PlayerSession('a', 'a');

@@ -22,6 +22,7 @@ const NPC_LABEL = {
   herald: { color: '#2D7D7D' },
   kael:   { color: '#8090a0' },
   pip:    { color: '#F0DFA0' },
+  nila:   { color: '#A9A4C8' },
 };
 
 const TYPE_SPEED_PREAMBLE = 22; // ms/char — preamble (italic context)

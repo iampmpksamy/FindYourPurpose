@@ -11,6 +11,7 @@ const NPC_IDS = {
   HERALD: "herald",
   KAEL:   "kael",
   PIP:    "pip",
+  NILA:   "nila",
 };
 
 const NPC_STATES = {

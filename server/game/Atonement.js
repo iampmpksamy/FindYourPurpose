@@ -12,11 +12,16 @@ const REACH     = 4;      // units from a step, generous for lag
 const SIT_REACH = 6;      // units from the character
 const SIT_MS    = 10_000;
 
-const homes = Object.fromEntries(npcs.map((n) => [n.id, n.location.world_pos]));
+const places = Object.fromEntries(npcs.map((n) => [n.id, n.location]));
+
+/** Where a character is for this player: Nila moves into the village once invited */
+const whereIs = (session, npcId) => (npcId === 'nila' && session.hasNPCFlag('nila', 'nila_invited')
+  ? places.nila.inside_pos : places[npcId].world_pos);
 const flatDistance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
 module.exports = {
   SIT_MS,
+  whereIs,
 
   isHurt: (session, npcId) => session.getNPCRelation(npcId)?.state === NPC_STATES.FRACTURED,
 
@@ -47,7 +52,7 @@ module.exports = {
   /** The withdrawn character this player could keep company by sitting here, if any */
   companyFor(session) {
     return Object.keys(plans).find((id) => plans[id].sit && this.isHurt(session, id)
-      && flatDistance(session.position, homes[id]) <= SIT_REACH) ?? null;
+      && flatDistance(session.position, whereIs(session, id)) <= SIT_REACH) ?? null;
   },
 
   /** The character comes back: open again, with a clean slate */

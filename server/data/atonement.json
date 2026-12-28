@@ -5,5 +5,6 @@
   "sable":  { "ordered": true, "steps": [ { "kind": "letter", "x": -5.5, "z": 15 }, { "kind": "place", "x": 64.4, "z": 30 } ] },
   "herald": { "steps": [ { "kind": "paper", "x": 20.5, "z": 69 }, { "kind": "paper", "x": 31, "z": 64.5 }, { "kind": "paper", "x": 34, "z": 74 }, { "kind": "paper", "x": 22, "z": 79 } ] },
   "kael":   { "sit": true },
-  "pip":    { "sit": true }
+  "pip":    { "sit": true },
+  "nila":   { "sit": true }
 }

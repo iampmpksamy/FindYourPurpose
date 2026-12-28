@@ -82,8 +82,8 @@
       "inner_voice_trigger": null,
       "post_check": {
         "delay_ms": 5000,
-        "check": "excluded_npc_acknowledged",
-        "on_false": {
+        "unless_flag": { "npc_id": "nila", "flag": "nila_acknowledged" },
+        "then": {
           "inner_voice_trigger": "iv_06_village_path_exclusion",
           "axes_delta": { "Integration": -1 }
         }

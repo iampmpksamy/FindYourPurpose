@@ -16,6 +16,7 @@ export const LOOKS = {
   sable:  { skin: '#8d5f45', hair: '#221d22', top: '#5a8c6e', bottom: '#3c4a44', cloak: '#3f6b55', hairStyle: 'long', item: 'satchel' },
   herald: { skin: '#efcfae', hair: '#cfcbd6', top: '#2d7d7d', bottom: '#235a5e', robe: '#276b6e', hairStyle: 'short', hat: '#1f5054', glasses: true, item: 'scroll' },
   kael:   { skin: '#caa07c', hair: '#2a2c38', top: '#6c7a8c', bottom: '#3a4252', cloak: '#39455a', hairStyle: 'long' },
+  nila:   { skin: '#b98262', hair: '#2b2430', top: '#8f8aa6', bottom: '#5a5670', robe: '#77728f', scarf: '#b9b4d0', hairStyle: 'long', scale: 0.96 },
   pip:    { skin: '#f0c8a2', hair: '#b5713c', top: '#f0d27a', bottom: '#7a8f5a', scarf: '#d97b5b', hairStyle: 'tuft', scale: 0.66 },
 };
 

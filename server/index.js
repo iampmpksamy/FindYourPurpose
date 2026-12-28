@@ -166,6 +166,7 @@ function openSession(socket) {
 // ─── Session timers ───────────────────────────────────────────────────────────
 
 const TIMER_MS = 30_000;
+const INTRO_MS = 15_000; // the opening sequence, with some room
 
 /** Fires session milestone checks every 30 seconds per player */
 function startSessionTimer(session, socket) {
@@ -223,6 +224,7 @@ io.on('connection', (socket) => {
     token,
     purpose: session.purposeSeen ? session.purposeStatement : null,
     pipFall: session.pipFall,
+    nilaInside: session.hasNPCFlag(NPC_IDS.NILA, 'nila_invited'),
   });
 
   const sessionTimer = startSessionTimer(session, socket);
@@ -256,9 +258,12 @@ io.on('connection', (socket) => {
     });
   }
 
+  // Something from last time they had not heard about yet. Wait out the intro.
+  for (const triggerId of session.pendingChecks) lookBack(socket, session, triggerId, INTRO_MS);
+
   // They left between earning their purpose and seeing it. Wait out the intro.
   if (session.purposeRevealed && !session.purposeSeen) {
-    schedulePurposeReveal(socket, session, 15_000);
+    schedulePurposeReveal(socket, session, INTRO_MS);
   }
 
   // ── Player name ────────────────────────────────────────────────────────────
@@ -355,6 +360,8 @@ io.on('connection', (socket) => {
   onEvent(socket, CLIENT_EVENTS.PLAYER_INTERACT, (data) => {
     const { npcId } = data;
     if (!VALID_NPCS.has(npcId)) return;
+
+    if (npcId === NPC_IDS.NILA) session.setNPCFlag(npcId, 'nila_acknowledged');
 
     // Process base event
     const meta = { npcId };
@@ -477,6 +484,12 @@ io.on('connection', (socket) => {
     clearTimeout(session.sitTimer);
     if (data.emote === 'sit') keepCompany(socket, session);
 
+    // A wave or a nod is enough for Nila to have been seen
+    const nila = Atonement.whereIs(session, NPC_IDS.NILA);
+    if (Math.hypot(session.position.x - nila.x, session.position.z - nila.z) <= 10) {
+      session.setNPCFlag(NPC_IDS.NILA, 'nila_acknowledged');
+    }
+
     for (const [id, other] of sessions) {
       if (other === session) continue;
       const distance = distanceBetween(session, other);
@@ -528,6 +541,8 @@ function handleEngineResult(socket, session, result) {
   if (result.innerVoiceTrigger) {
     fireInnerVoice(socket, session, result.innerVoiceTrigger);
   }
+
+  for (const triggerId of result.postChecks || []) lookBack(socket, session, triggerId);
 }
 
 /** Sitting quietly beside Kael or Pip is how they come back */
@@ -553,6 +568,21 @@ function resolvePipFall(socket, session, outcome) {
   session.pipFellAt = null;
   npcMachine.recordNews(session, `pip_${outcome}`);
   socket.emit(SERVER_EVENTS.PIP_RESOLVED, { outcome });
+}
+
+/**
+ * Runs a trigger's post_check: consequences, unless the player did the thing in
+ * time. If they leave before it runs, it waits in their save for the next visit.
+ */
+function lookBack(socket, session, triggerId, delayMs) {
+  const check = behaviorEngine.getPostCheck(triggerId);
+  setTimeout(() => {
+    if (!socket.connected) return;
+    session.pendingChecks = session.pendingChecks.filter((id) => id !== triggerId);
+    if (!check || session.hasNPCFlag(check.unless_flag.npc_id, check.unless_flag.flag)) return;
+    session.applyAxesDelta(check.then.axes_delta || {});
+    if (check.then.inner_voice_trigger) fireInnerVoice(socket, session, check.then.inner_voice_trigger);
+  }, delayMs ?? check?.delay_ms);
 }
 
 function handleNPCEffect(socket, session, effect) {

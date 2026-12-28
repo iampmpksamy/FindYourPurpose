@@ -204,3 +204,50 @@ test('pages from other websites cannot connect', { timeout: 20_000 }, async (t) 
   assert.equal(await connects(undefined), true);
   for (const origin of ['https://evil.example', `http://127.0.0.1:${port}.evil.example`, 'null']) assert.equal(await connects(origin), false, origin);
 });
+
+test('Nila: passed by, greeted, and invited in', { timeout: 30_000 }, async (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fyp-'));
+  const port = await freePort();
+  const server = await startServer(port, dir);
+  const sockets = [];
+  t.after(() => { sockets.forEach(s => s.close()); server.kill('SIGKILL'); fs.rmSync(dir, { recursive: true, force: true }); });
+  const enter = async (token) => { const p = await join(port, token); sockets.push(p.socket); p.voices = []; p.socket.on('innerVoice:fire', (d) => p.voices.push(d.voiceId)); return p; };
+  const talk = async (socket, choiceId) => {
+    const asked = once(socket, 'npc:dialogue');
+    socket.emit('player:interact', { npcId: 'nila' });
+    const { dialogueId } = await asked;
+    const replied = once(socket, 'npc:dialogue');
+    socket.emit('dialogue:choice', { npcId: 'nila', dialogueId, choiceId });
+    await replied;
+    return dialogueId;
+  };
+
+  const passer = await enter(), greeter = await enter();
+  greeter.socket.emit('player:move', { x: -3, y: 0, z: -8 });
+  greeter.socket.emit('player:emote', { emote: 'wave' });
+  for (const p of [passer, greeter]) p.socket.emit('player:path', { pathName: 'village' });
+  await new Promise(r => setTimeout(r, 5600));
+  assert.deepEqual(passer.voices, ['iv_06_village_path_exclusion']);
+  assert.deepEqual(greeter.voices, []);
+
+  // Leaving within those five seconds does not make it go away
+  const hasty = await enter();
+  hasty.socket.emit('player:path', { pathName: 'village' });
+  await new Promise(r => setTimeout(r, 300));
+  hasty.socket.close();
+  await new Promise(r => setTimeout(r, 200));
+  const again = await enter(hasty.ready.token);
+  const later = once(again.socket, 'innerVoice:fire');
+
+  assert.equal(greeter.ready.nilaInside, false);
+  assert.equal(await talk(greeter.socket, 'A'), 'nila_first_meet');
+  const joined = new Promise((resolve) => greeter.socket.on('npc:stateChange', (d) => d.newState === 'VULNERABLE' && resolve(d)));
+  assert.equal(await talk(greeter.socket, 'A'), 'nila_outside');
+  assert.deepEqual(await joined, { npcId: 'nila', newState: 'VULNERABLE' });
+  greeter.socket.close();
+  await new Promise(r => setTimeout(r, 200));
+  const back = await enter(greeter.ready.token);
+  assert.equal(back.ready.nilaInside, true);
+  assert.equal(await talk(back.socket, 'B'), 'nila_inside');
+  assert.equal((await later).voiceId, 'iv_06_village_path_exclusion');
+});

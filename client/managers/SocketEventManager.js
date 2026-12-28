@@ -101,6 +101,7 @@ export class SocketEventManager {
       writeToken(data.token);
       this.pipCanFall = !data.pipFall;
       if (data.pipFall) window.__game?.resolvePip?.();
+      if (data.nilaInside) window.__game?.bringNilaInside?.(true);
       if (data.purpose) this._applyPurpose(data.purpose); // already revealed on an earlier visit
     });
 
@@ -142,6 +143,7 @@ export class SocketEventManager {
 
     // ── NPC state change ─────────────────────────────────────────────────────
     s.on(SERVER_EVENTS.NPC_STATE_CHANGE, (data) => {
+      if (data.npcId === 'nila' && data.newState === 'VULNERABLE') window.__game?.bringNilaInside?.(false);
       this._ui.onNPCStateChange(data.npcId, data.newState, data.forgave);
       // Pulse glow on the NPC mesh
       if (!data.forgave) this._effects.pulseNPCGlow(data.npcId, data.newState);

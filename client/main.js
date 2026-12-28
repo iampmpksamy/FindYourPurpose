@@ -19,7 +19,7 @@ import { NPCReactionSystem }    from './systems/NPCReactionSystem.js';
 import { CinematicIntro }       from './components/CinematicIntro.js';
 import { World }                from './world/World.js';
 import { Character, LOOKS, villagerLook } from './world/Character.js';
-import { SABLE_ROUTE, TOWER, VILLAGE, FOREST, LAKE, smoothstep } from './world/layout.js';
+import { SABLE_ROUTE, NILA_WAY_IN, TOWER, VILLAGE, FOREST, LAKE, smoothstep } from './world/layout.js';
 import { GameMenu }             from './ui/GameMenu.js';
 import { NoteUI }               from './ui/NoteUI.js';
 import { EmoteBar }             from './ui/EmoteBar.js';
@@ -189,7 +189,8 @@ function buildNPCs() {
     const { root } = character;
     root.position.set(pos.x, world.groundAt(pos.x, pos.z, 6), pos.z);
     root.rotation.y = Math.atan2(-pos.x, -pos.z); // look toward the crossroads
-    if (id === 'kael') character.pose = 'sit';
+    if (id === 'kael' || id === 'nila') character.pose = 'sit';
+    if (id === 'nila') root.rotation.y = 0.5; // back to the wall and the music
     scene.add(root);
 
     // Subtle coloured glow, carried by the character
@@ -208,6 +209,7 @@ function buildNPCs() {
     npcObjects.set(id, {
       mesh: root, headMesh: character.head, headBaseY: character.headBaseY, character,
       glowLight, labelEl: label, config: { id, ...visual, pos }, bobOffset: Math.random() * Math.PI * 2,
+      ...(id === 'nila' && { noticesAt: 4 }), // does not expect anyone to stop
     });
   }
 }
@@ -258,6 +260,42 @@ function updateSable(delta) {
     mesh.rotation.y = turnToward(mesh.rotation.y, Math.atan2(t.x, t.z), 0.08);
   }
   character.update(delta, waiting ? 0 : sable.speed);
+}
+
+// ── Nila joins the others ─────────────────────────────────────────────────────
+
+const nila = { next: null }; // index into NILA_WAY_IN while walking
+
+/** @param {boolean} atOnce  true when returning to a world where it already happened */
+export function bringNilaInside(atOnce) {
+  const { mesh, character } = npcObjects.get('nila');
+  if (character.pose === 'dance' || nila.next !== null) return;
+  if (atOnce) {
+    const [x, z] = NILA_WAY_IN.at(-1);
+    mesh.position.set(x, world.groundAt(x, z), z);
+    character.pose = 'dance';
+    return;
+  }
+  character.pose = 'stand';
+  nila.next = 0;
+}
+
+function updateNila(delta) {
+  const { mesh, character } = npcObjects.get('nila');
+  if (nila.next === null || uiManager.isDialogueVisible()) { character.update(delta, 0); return; }
+  const speed = 2.6, [x, z] = NILA_WAY_IN[nila.next];
+  const dx = x - mesh.position.x, dz = z - mesh.position.z, distance = Math.hypot(dx, dz);
+  if (distance < 0.15) {
+    nila.next++;
+    if (nila.next === NILA_WAY_IN.length) { nila.next = null; character.pose = 'dance'; }
+  } else {
+    const step = Math.min(distance, speed * delta);
+    mesh.position.x += dx / distance * step;
+    mesh.position.z += dz / distance * step;
+    mesh.position.y = world.groundAt(mesh.position.x, mesh.position.z);
+    mesh.rotation.y = turnToward(mesh.rotation.y, Math.atan2(dx, dz), 0.15);
+  }
+  character.update(delta, speed);
 }
 
 // ── Pip's fall ────────────────────────────────────────────────────────────────
@@ -624,6 +662,7 @@ function gameLoop(timestamp) {
   playerState.character.update(delta, actualSpeed);
 
   updateSable(delta);
+  updateNila(delta);
   sendNPCHome('kael');
   updatePip(delta);
   updateRemotePlayers(delta);
@@ -837,6 +876,7 @@ async function boot() {
     clearRemotePlayers,
     resolvePip,
     bringNPC,
+    bringNilaInside,
     sky,
     world,
     view,
