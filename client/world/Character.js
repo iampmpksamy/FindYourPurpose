@@ -44,6 +44,8 @@ export class Character {
     this._rig = new THREE.Group();      // tilts and drops as a whole for poses
     this.root.add(this._rig);
     this.pose = 'stand';
+    this.standsUp = false; // players get up when they walk; Kael does not
+    this._gesture = null;
     this._phase = Math.random() * 6;
     this._speed = 0;
 
@@ -98,6 +100,39 @@ export class Character {
     this.legR = limb(this._rig, leg, 0.12, HIP);
   }
 
+  /** Plays a gesture once; 'sit' lasts until the character walks */
+  gesture(name) {
+    if (name === 'sit') { this.pose = 'sit'; return; }
+    if (this.pose === 'sit' && this.standsUp) this.pose = 'stand';
+    this._gesture = { name, time: 0 };
+  }
+
+  /** Arms and head for the current gesture, blended over the walk */
+  _applyGesture(delta) {
+    const g = this._gesture;
+    if (!g) return;
+    g.time += delta;
+    const length = { wave: 2.2, nod: 1.3, point: 2, pause: 2.4 }[g.name];
+    if (g.time >= length) {
+      this._gesture = null;
+      this.head.rotation.x = 0;
+      return;
+    }
+    const strength = Math.min(1, g.time / 0.25, (length - g.time) / 0.3);
+    const blend = (part, axis, value) => { part.rotation[axis] += (value - part.rotation[axis]) * strength; };
+    if (g.name === 'wave') {
+      blend(this.armR, 'x', -0.15);
+      blend(this.armR, 'z', 2.65 + Math.sin(g.time * 11) * 0.32);
+    }
+    if (g.name === 'nod') this.head.rotation.x = Math.max(0, Math.sin(g.time * 10)) * 0.38 * strength;
+    if (g.name === 'point') blend(this.armR, 'x', -1.5);
+    if (g.name === 'pause') { // hands together at the chest, head bowed
+      blend(this.armL, 'x', -1.15); blend(this.armL, 'z', 0.62);
+      blend(this.armR, 'x', -1.15); blend(this.armR, 'z', -0.62);
+      this.head.rotation.x = 0.28 * strength;
+    }
+  }
+
   /**
    * @param {number} delta  seconds
    * @param {number} speed  ground speed in units per second
@@ -126,6 +161,8 @@ export class Character {
     this.armL.rotation.z = ease(this.armL.rotation.z, -target.spread);
     this.armR.rotation.z = ease(this.armR.rotation.z, target.spread);
     this.body.scale.y = 1 + breathe * 0.008;
+    if (this.standsUp && this.pose === 'sit' && speed > 0.5) this.pose = 'stand';
+    this._applyGesture(delta);
   }
 
   dispose() {

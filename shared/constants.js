@@ -52,9 +52,8 @@ const CLIENT_EVENTS = {
   DIALOGUE_DISMISS:  "dialogue:dismiss",
   NOTE_CREATE:       "note:create",
   NOTE_READ:         "note:read",
-  NOTE_PLACED:       "note:placed",        // broadcast from server to all
   PROXIMITY_EMOTE:   "player:emote",
-  NEAR_PLAYER:       "player:near_player",
+  NOTE_REPORT:       "note:report",
   REACH_LOCATION:    "player:reach_location",
   PIP_FALL:         "pip:fall",
 };
@@ -73,6 +72,10 @@ const SERVER_EVENTS = {
   PLAYER_MOVED:      "player:moved",
   PLAYER_ROLE_SET:   "player:roleSet",
   EMOTE_RECEIVED:    "player:emote_received",
+  NOTE_PLACED:       "note:placed",
+  NOTES_LIST:        "note:list",
+  NOTE_RESULT:       "note:result",
+  NOTE_REMOVED:      "note:removed",
   SESSION_READY:     "session:ready",      // private: player token + restored purpose
   PIP_RESOLVED:      "pip:resolved",
 };
@@ -87,6 +90,7 @@ const WORLD_EFFECTS = {
   MIRA_TILTS_HEAD:      "mira_tilts_head",
   FOREST_CRYING_LOUDER: "forest_crying_louder",
   PANORAMIC_VIEW:       "panoramic_view_unlock",
+  SHARED_WARMTH:        "shared_warmth_effect",
 };
 
 // ─── Emote types (player-to-player) ──────────────────────────────────────────
@@ -102,6 +106,8 @@ const THRESHOLDS = {
   STILL_TRIGGER_MS:         30 * 1000,        // 30s still = trigger
   PROXIMITY_DISTANCE:       5,                // units
   PROXIMITY_BOND_MS:        60 * 1000,        // 60s near same player = effect
+  EMOTE_VISIBLE_DISTANCE:   30,               // units
+  EMOTE_GAP_MS:             900,              // between gestures
   NOTE_MAX_CHARS:           80,
   NOTE_TTL_MS:              24 * 60 * 60 * 1000, // 24 hours
   NPC_DISMISS_COUNT:        3,    // clicks away before FRACTURED

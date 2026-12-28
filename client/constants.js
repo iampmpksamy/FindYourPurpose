@@ -53,7 +53,7 @@ export const CLIENT_EVENTS = {
   NOTE_CREATE:      'note:create',
   NOTE_READ:        'note:read',
   PROXIMITY_EMOTE:  'player:emote',
-  NEAR_PLAYER:      'player:near_player',
+  NOTE_REPORT:       'note:report',
   REACH_LOCATION:   'player:reach_location',
   PIP_FALL:         'pip:fall',
 };
@@ -73,6 +73,9 @@ export const SERVER_EVENTS = {
   PLAYER_ROLE_SET:   'player:roleSet',
   NOTE_PLACED:       'note:placed',
   EMOTE_RECEIVED:    'player:emote_received',
+  NOTES_LIST:        'note:list',
+  NOTE_RESULT:       'note:result',
+  NOTE_REMOVED:      'note:removed',
   SESSION_READY:     'session:ready',
   PIP_RESOLVED:      'pip:resolved',
 };
@@ -87,6 +90,7 @@ export const WORLD_EFFECTS = {
   MIRA_TILTS_HEAD:      'mira_tilts_head',
   FOREST_CRYING_LOUDER: 'forest_crying_louder',
   PANORAMIC_VIEW:       'panoramic_view_unlock',
+  SHARED_WARMTH:        'shared_warmth_effect',
 };
 
 // ── Emote types ───────────────────────────────────────────────────────────────

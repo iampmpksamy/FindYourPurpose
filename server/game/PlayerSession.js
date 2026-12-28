@@ -74,6 +74,9 @@ class PlayerSession {
 
     // ── Triggers + dialogue ───────────────────────────────────────────────────
     this.triggerFiredAt   = new Map(); // triggerId → timestamp (fires_once, cooldown_ms)
+    this.notesRead        = new Set();  // note ids, so each counts once
+    this.nearSince        = new Map();  // playerId → when they came close
+    this.lastEmoteAt      = 0;
     this.openDialogue     = null;      // { npcId, dialogueId } awaiting an answer
 
     // ── Session timing ────────────────────────────────────────────────────────
