@@ -3,6 +3,7 @@
 // Manages NPC state transitions and dialogue selection per-player.
 // ─────────────────────────────────────────────────────────────────────────────
 
+const { THRESHOLDS } = require('../../shared/constants');
 const npcData        = require('../data/npcs.json');
 const dialogueFiles  = {
   mira:   require('../data/dialogues/mira.json'),
@@ -43,8 +44,16 @@ class NPCStateMachine {
       return file.dialogues.find(d => d.trigger === 'after_atonement');
     }
 
+    // Then anything that cannot wait: an errand in hand, or news about the player.
+    // Each is said once, unless the player walks away before answering.
+    const pressing = relation.state === 'FRACTURED' ? null : file.dialogues.find(d =>
+      (d.news || d.errand) && !session.hasNPCFlag(npcId, `${d.id}_done`)
+      && (d.news ? this._hasHeard(session, npcId, d) : this._onErrand(session, d.errand)));
+    if (pressing) return pressing;
+
     const available = file.dialogues.filter(d => {
-      if (d.trigger === 'after_atonement') return false;
+      if (d.trigger === 'after_atonement' || d.news || d.errand) return false;
+      if (d.forbidden_flags?.some(flag => session.hasNPCFlag(npcId, flag))) return false;
 
       // Match trigger (if provided)
       if (trigger && d.trigger !== trigger) return false;
@@ -84,6 +93,11 @@ class NPCStateMachine {
     return candidates[0] ?? available[0] ?? null;
   }
 
+  /** Is the player carrying what this errand is about? */
+  _onErrand(session, errand) {
+    return session.hasNPCFlag(errand.from, errand.accepted) && !session.hasNPCFlag(errand.from, errand.delivered);
+  }
+
   getPurposeQuestion() {
     return { npcId: 'kael', dialogue: dialogueFiles.kael.dialogues.find((d) => d.trigger === 'purpose_threshold_met') };
   }
@@ -109,6 +123,9 @@ class NPCStateMachine {
     if (choice.flags_set?.length) {
       choice.flags_set.forEach(f => session.setNPCFlag(npcId, f));
     }
+
+    if (dialogue.news || dialogue.errand) session.setNPCFlag(npcId, `${dialogue.id}_done`);
+    if (dialogue.errand) session.setNPCFlag(dialogue.errand.from, dialogue.errand.delivered);
 
     // Apply trust
     if (choice.trust_delta) {
@@ -155,25 +172,28 @@ class NPCStateMachine {
       const targetState = toState(key);
       if (this._conditionsMet(rule.conditions, rule.condition_logic || 'AND', relation, session, npcId)) {
         session.setNPCState(npcId, targetState);
-        this._triggerRelay(npcId, npc, targetState, session);
+        if (targetState === 'VULNERABLE') this.recordNews(session, `${npcId}_vulnerable`);
         return targetState;
       }
     }
     return null;
   }
 
-  // ─── Relay system ───────────────────────────────────────────────────────────
+  // ─── News ───────────────────────────────────────────────────────────────────
 
-  _triggerRelay(npcId, npc, newState, session) {
-    if (!npc.relay_to?.length || !npc.relay_triggers?.length) return;
+  /**
+   * Sable carries news from one person to the next. The dialogue that mentions
+   * it (see "news" in the dialogue files) opens once Sable has had time to walk.
+   */
+  recordNews(session, news) {
+    session.news[news] ??= session.getTotalPlaytimeMs();
+  }
 
-    const relayTrigger = `${npcId}_${newState.toLowerCase()}_reached`;
-    if (!npc.relay_triggers.includes(relayTrigger)) return;
-
-    // Mark relay flag on Sable's relation so it knows to deliver
-    npc.relay_to.forEach(targetId => {
-      session.setNPCFlag(targetId, `relay_from_${npcId}`);
-    });
+  _hasHeard(session, npcId, dialogue) {
+    const since = session.news[dialogue.news];
+    return since !== undefined
+      && session.getTotalPlaytimeMs() - since >= THRESHOLDS.NEWS_TRAVEL_MS
+      && session.getNPCRelation(npcId).interactionCount > 0; // strangers do not gossip to your face
   }
 
   // ─── Dismiss tracking ───────────────────────────────────────────────────────

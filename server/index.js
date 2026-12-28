@@ -541,6 +541,7 @@ function keepCompany(socket, session) {
 
 function forgive(socket, session, npcId) {
   Atonement.forgive(session, npcId);
+  npcMachine.recordNews(session, 'made_amends');
   socket.emit(SERVER_EVENTS.NPC_STATE_CHANGE, { npcId, newState: 'OPEN', forgave: true });
   atmosphereEngine.applyEffect('warmth_filter', null, socket.id);
   saveProgress(session);
@@ -550,6 +551,7 @@ function resolvePipFall(socket, session, outcome) {
   clearTimeout(session.pipTimer);
   session.pipFall   = outcome;
   session.pipFellAt = null;
+  npcMachine.recordNews(session, `pip_${outcome}`);
   socket.emit(SERVER_EVENTS.PIP_RESOLVED, { outcome });
 }
 

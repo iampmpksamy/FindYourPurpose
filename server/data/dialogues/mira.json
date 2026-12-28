@@ -228,6 +228,88 @@
           "npc_response": "You never did waste words. All right. We're all right."
         }
       ]
+    },
+    {
+      "id": "mira_receives_note",
+      "trigger": "player_carries_note",
+      "errand": {
+        "from": "sable",
+        "accepted": "sable_offered_help",
+        "delivered": "sable_message_delivered"
+      },
+      "prompt": "That's Sable's fold. Two corners in, one out. What does it say?",
+      "npc_preamble": "She sees the folded paper in your hand before you have decided how to hold it.",
+      "choices": [
+        {
+          "id": "A",
+          "text": "I haven't read it. It's yours.",
+          "axes_delta": { "Connection": 2, "Integration": 1 },
+          "trust_delta": 3,
+          "flags_set": [],
+          "world_effect": "gate_lamp_brightens",
+          "inner_voice_trigger": null,
+          "npc_response": "[She reads it twice, and folds it back along the same lines.] ... They remembered the date. Nobody remembers the date. Tell Sable it arrived."
+        },
+        {
+          "id": "B",
+          "text": "Sable thought you should have it.",
+          "axes_delta": { "Connection": 1 },
+          "trust_delta": 2,
+          "flags_set": [],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": "Sable thinks a lot of things on my behalf. [She tucks it behind the lamp.] They're right more often than I say. You can tell them I took it."
+        },
+        {
+          "id": "C",
+          "text": "[Hold it out without a word]",
+          "axes_delta": { "Reflection": 2 },
+          "trust_delta": 2,
+          "flags_set": [],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": "[She takes it, and for a while neither of you looks at the other.] You're a good messenger. The best ones don't explain."
+        }
+      ]
+    },
+    {
+      "id": "mira_heard_pip_ignored",
+      "trigger": "sable_passed_by",
+      "news": "pip_ignored",
+      "prompt": "Sable came by. There was a child on the ground near my gate, and you were close enough to hear. I'm not asking why. I'm asking if you knew.",
+      "npc_preamble": "Mira has been waiting for you, and has not decided whether to be angry.",
+      "choices": [
+        {
+          "id": "A",
+          "text": "I knew. I kept walking.",
+          "axes_delta": { "Integration": 2 },
+          "trust_delta": 2,
+          "flags_set": [],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": "Thank you for not dressing it up. I've kept walking too, on worse days. Pip's still here. So are you."
+        },
+        {
+          "id": "B",
+          "text": "I thought someone else would help.",
+          "axes_delta": { "Reflection": 2 },
+          "trust_delta": 1,
+          "flags_set": [],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": "Everyone did. That's how a child lies in the dirt in front of forty windows."
+        },
+        {
+          "id": "C",
+          "text": "It wasn't my business.",
+          "axes_delta": {},
+          "trust_delta": -1,
+          "flags_set": [],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": "It was right at your feet. I don't know how much closer business gets."
+        }
+      ]
     }
   ]
 }
