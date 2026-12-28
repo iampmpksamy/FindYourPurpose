@@ -18,6 +18,9 @@ const BEHAVIOR_PHRASES = {
   'note:read':             'read what others left',
 };
 
+// Bump when the save format changes in a way restore() cannot read
+const SAVE_VERSION = 1;
+
 class PlayerSession {
   constructor(playerId, socketId) {
     this.playerId     = playerId;
@@ -74,7 +77,7 @@ class PlayerSession {
 
     // ── Session timing ────────────────────────────────────────────────────────
     this.sessionStartAt     = Date.now();
-    this.totalPlaytimeMs    = 0;       // cumulative across sessions (load from DB)
+    this.totalPlaytimeMs    = 0;       // from earlier sessions (see restore)
     this.lastActiveAt       = Date.now();
     this.depthLevel         = 1;       // 1 | 2 | 3
 
@@ -85,7 +88,9 @@ class PlayerSession {
     this.locationsVisited   = new Set();
     this.playerInteractions = 0;       // count of proximity events with other players
     this.mirrorMomentDone   = false;
-    this.purposeRevealed    = false;
+    this.purposeRevealed    = false;   // role locked in, statement generated
+    this.purposeStatement   = null;    // the generated reveal, kept so it is never lost
+    this.purposeSeen        = false;   // the reveal reached the player
     this.roleLockWindowOpen = false;
   }
 
@@ -161,10 +166,11 @@ class PlayerSession {
     return this.totalPlaytimeMs + this.getActiveSessionMs();
   }
 
+  /** Based on total playtime, so returning players keep the depth they earned */
   updateDepthLevel() {
-    const active = this.getActiveSessionMs();
-    if (active >= THRESHOLDS.DEPTH_LEVEL_3_MS) this.depthLevel = 3;
-    else if (active >= THRESHOLDS.DEPTH_LEVEL_2_MS) this.depthLevel = 2;
+    const played = this.getTotalPlaytimeMs();
+    if (played >= THRESHOLDS.DEPTH_LEVEL_3_MS) this.depthLevel = 3;
+    else if (played >= THRESHOLDS.DEPTH_LEVEL_2_MS) this.depthLevel = 2;
     else this.depthLevel = 1;
   }
 
@@ -187,26 +193,90 @@ class PlayerSession {
     return BEHAVIOR_PHRASES[sorted[0]?.[0]] ?? 'explore without explanation';
   }
 
-  // ── Serialization (for DB persistence) ───────────────────────────────────────
+  // ── Saving and restoring ─────────────────────────────────────────────────────
 
+  /** False until the player does something worth keeping */
+  hasProgress() {
+    return this.behaviorLog.length > 0;
+  }
+
+  /** Everything needed to continue later. Must stay in step with restore(). */
   toJSON() {
+    const now = Date.now();
+    const { leadingAxis, thresholdSince } = this.axisThresholdMeta;
     return {
-      playerId:        this.playerId,
-      displayName:     this.displayName,
-      role:            this.role,
-      roleLocked:      this.roleLocked,
-      axes:            this.axes,
-      npcRelations:    Object.fromEntries(
+      version:            SAVE_VERSION,
+      savedAt:            now,
+      playerName:         this.playerName,
+      displayName:        this.displayName,
+      role:               this.role,
+      roleLocked:         this.roleLocked,
+      roleLockedAt:       this.roleLockedAt,
+      roleLockWindowOpen: this.roleLockWindowOpen,
+      axes:               this.axes,
+      // Stored as a duration: time spent offline must not count toward the role
+      axisThreshold:      { leadingAxis, sustainedMs: thresholdSince ? now - thresholdSince : 0 },
+      npcRelations:       Object.fromEntries(
         Object.entries(this.npcRelations).map(([id, rel]) => [
           id,
           { ...rel, flags: [...rel.flags] },
         ])
       ),
-      pathsTaken:      this.pathsTaken,
-      depthLevel:      this.depthLevel,
-      totalPlaytimeMs: this.getTotalPlaytimeMs(),
-      purposeRevealed: this.purposeRevealed,
+      behaviorLog:        this.behaviorLog,
+      innerVoiceFired:    [...this.innerVoiceFired],
+      lastVoiceFiredAt:   this.lastVoiceFiredAt,
+      triggerFiredAt:     [...this.triggerFiredAt],
+      pathsTaken:         this.pathsTaken,
+      locationsVisited:   [...this.locationsVisited],
+      playerInteractions: this.playerInteractions,
+      mirrorMomentDone:   this.mirrorMomentDone,
+      activeSessionMs:    this.getActiveSessionMs(),
+      totalPlaytimeMs:    this.getTotalPlaytimeMs(),
+      auraColor:          this.auraColor,
+      purposeRevealed:    this.purposeRevealed,
+      purposeStatement:   this.purposeStatement,
+      purposeSeen:        this.purposeSeen,
     };
+  }
+
+  /**
+   * Continue from data produced by toJSON().
+   * @returns {boolean} false if the save has an unknown version (nothing is changed)
+   */
+  restore(saved) {
+    if (saved.version !== SAVE_VERSION) return false;
+    const now = Date.now();
+
+    for (const key of [
+      'playerName', 'displayName', 'role', 'roleLocked', 'roleLockedAt', 'roleLockWindowOpen',
+      'behaviorLog', 'lastVoiceFiredAt', 'pathsTaken', 'playerInteractions', 'mirrorMomentDone',
+      'auraColor', 'purposeRevealed', 'purposeStatement', 'purposeSeen',
+    ]) {
+      if (saved[key] !== undefined) this[key] = saved[key];
+    }
+
+    Object.assign(this.axes, saved.axes);
+    this.innerVoiceFired  = new Set(saved.innerVoiceFired);
+    this.triggerFiredAt   = new Map(saved.triggerFiredAt);
+    this.locationsVisited = new Set(saved.locationsVisited);
+
+    // Merge over the defaults, so characters added since the save still work
+    for (const [id, rel] of Object.entries(saved.npcRelations || {})) {
+      if (this.npcRelations[id]) {
+        this.npcRelations[id] = { ...this.npcRelations[id], ...rel, flags: new Set(rel.flags) };
+      }
+    }
+
+    const { leadingAxis = null, sustainedMs = 0 } = saved.axisThreshold || {};
+    this.axisThresholdMeta = { leadingAxis, thresholdSince: leadingAxis ? now - sustainedMs : null };
+
+    // A quick return (dropped connection, page reload) continues the same session
+    const total    = saved.totalPlaytimeMs || 0;
+    const resumed  = now - saved.savedAt < THRESHOLDS.SESSION_RESUME_MS ? saved.activeSessionMs || 0 : 0;
+    this.sessionStartAt  = now - resumed;
+    this.totalPlaytimeMs = total - resumed;
+    this.updateDepthLevel();
+    return true;
   }
 }
 

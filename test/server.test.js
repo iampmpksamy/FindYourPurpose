@@ -1,0 +1,100 @@
+// Runs the real server on a free port and talks to it like a browser would.
+const test   = require('node:test');
+const assert = require('node:assert');
+const fs     = require('fs');
+const net    = require('net');
+const os     = require('os');
+const path   = require('path');
+const { spawn } = require('child_process');
+// The browser client that ships inside the server package (not in its `exports`)
+const { io } = require('../node_modules/socket.io/client-dist/socket.io.js');
+
+const freePort = () => new Promise((resolve) => {
+  const s = net.createServer().listen(0, '127.0.0.1', () => { const { port } = s.address(); s.close(() => resolve(port)); });
+});
+const once = (emitter, event) => new Promise((resolve) => emitter.once(event, resolve));
+
+async function startServer(port, dir) {
+  const child = spawn(process.execPath, [path.join(__dirname, '../server/index.js')], { env: { ...process.env, PORT: port, DATA_DIR: dir } });
+  await new Promise((resolve, reject) => {
+    child.stdout.on('data', (d) => String(d).includes('running on port') && resolve());
+    child.once('exit', (code) => reject(new Error(`server exited: ${code}`)));
+  });
+  return child;
+}
+async function stopServer(child) { child.kill('SIGTERM'); await once(child, 'exit'); }
+
+async function join(port, token) {
+  const socket = io(`http://127.0.0.1:${port}`, { transports: ['websocket'], reconnection: false, forceNew: true, auth: { token } });
+  const ready = await once(socket, 'session:ready');
+  return { socket, ready };
+}
+async function talkToMira(socket) {
+  const asked = once(socket, 'npc:dialogue');
+  socket.emit('player:interact', { npcId: 'mira' });
+  return asked;
+}
+
+test('progress across reconnects, takeovers and restarts', { timeout: 30_000 }, async (t) => {
+  const dir  = fs.mkdtempSync(path.join(os.tmpdir(), 'fyp-'));
+  const port = await freePort();
+  let server = await startServer(port, dir);
+  const sockets = [];
+  const enter = async (token) => { const p = await join(port, token); sockets.push(p.socket); return p; };
+  t.after(() => { sockets.forEach(s => s.close()); server.kill('SIGKILL'); fs.rmSync(dir, { recursive: true, force: true }); });
+
+  const { socket: first, ready: { token } } = await enter();
+  assert.equal((await talkToMira(first)).dialogueId, 'mira_gate_first');
+  const replied = once(first, 'npc:dialogue');
+  first.emit('dialogue:choice', { npcId: 'mira', dialogueId: 'mira_gate_first', choiceId: 'A' });
+  await replied;
+
+  // A second connection takes over, with everything the first one did
+  const dropped = once(first, 'disconnect');
+  const { socket: second, ready } = await enter(token);
+  assert.equal(await dropped, 'io server disconnect');
+  assert.equal(ready.token, token);
+  assert.equal((await talkToMira(second)).dialogueId, 'mira_second_visit');
+
+  // The server stops without the player leaving first
+  await stopServer(server);
+  server = await startServer(port, dir);
+  const { socket: third } = await enter(token);
+  assert.equal((await talkToMira(third)).dialogueId, 'mira_second_visit');
+
+  // Someone else gets their own identity, and never sees this player's token
+  const seen = [];
+  const other = io(`http://127.0.0.1:${port}`, { transports: ['websocket'], reconnection: false, forceNew: true, auth: { token: 'nonsense' } });
+  sockets.push(other);
+  other.onAny((event, data) => seen.push([event, data]));
+  await once(other, 'player:joined');
+  const own = seen.find(([event]) => event === 'session:ready')[1].token;
+  assert.notEqual(own, token);
+  assert.ok(!JSON.stringify(seen).includes(token));
+  assert.equal((await talkToMira(other)).dialogueId, 'mira_gate_first');
+});
+
+test('a purpose earned just before leaving is shown on return', { timeout: 30_000 }, async (t) => {
+  const PlayerSession = require('../server/game/PlayerSession');
+  const ProgressStore = require('../server/game/ProgressStore');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fyp-'));
+  const purpose = { role: 'GUIDE', display: 'The Guide', auraColor: '#ffffff', statement: 'x' };
+  const store = new ProgressStore(dir);
+  const save = (seen) => {
+    const s = new PlayerSession('a', 'a');
+    Object.assign(s, { role: 'GUIDE', roleLocked: true, purposeRevealed: true, purposeStatement: purpose, purposeSeen: seen, auraColor: '#ffffff' });
+    const token = ProgressStore.createToken();
+    store.save(token, s.toJSON());
+    return token;
+  };
+  const port = await freePort();
+  const server = await startServer(port, dir);
+  const sockets = [];
+  t.after(() => { sockets.forEach(s => s.close()); server.kill('SIGKILL'); fs.rmSync(dir, { recursive: true, force: true }); });
+
+  const unseen = await join(port, save(false)); sockets.push(unseen.socket);
+  const seen   = await join(port, save(true));  sockets.push(seen.socket);
+  assert.equal(unseen.ready.purpose, null);
+  assert.deepEqual(seen.ready.purpose, purpose); // restored quietly, no second ceremony
+  assert.deepEqual(await once(unseen.socket, 'purpose:reveal'), purpose);
+});

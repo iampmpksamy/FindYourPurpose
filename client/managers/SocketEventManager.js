@@ -6,6 +6,19 @@
 
 import { CLIENT_EVENTS, SERVER_EVENTS } from '../constants.js';
 
+// The token lets the server recognise a returning player. It is a secret, like
+// a password: never log it or show it. Storage can be blocked by the browser;
+// the game then still works, but progress is lost when the page closes.
+const TOKEN_KEY = 'fyp.playerToken';
+
+function readToken() {
+  try { return localStorage.getItem(TOKEN_KEY); } catch { return null; }
+}
+
+function writeToken(token) {
+  try { localStorage.setItem(TOKEN_KEY, token); } catch { /* storage blocked */ }
+}
+
 export class SocketEventManager {
   /**
    * @param {UIManager}          uiManager
@@ -18,6 +31,7 @@ export class SocketEventManager {
     this._effects     = worldEffectSystem;
     this._socket      = null;
     this._playerName  = 'Stranger';
+    this._token       = readToken();
 
     // Movement throttle
     this._lastMoveAt  = 0;
@@ -36,12 +50,21 @@ export class SocketEventManager {
     this._socket = io({
       path: new URL('socket.io', document.baseURI).pathname,
       transports: ['websocket', 'polling'],
+      // A function, so reconnects send the token received since the first connect
+      auth: (send) => send({ token: this._token }),
     });
 
     this._socket.on('connect', () => {
       console.log('[Socket] Connected:', this._socket.id);
       // Send name on first connect (server stores via session)
       this._socket.emit(CLIENT_EVENTS.PLAYER_SET_NAME, { name: this._playerName });
+    });
+
+    this._socket.on('disconnect', (reason) => {
+      window.__game?.clearRemotePlayers?.(); // the server re-sends everyone on reconnect
+      if (reason === 'io server disconnect') {
+        window.__game?.addNotification?.('your journey continues in another window');
+      }
     });
 
     // Listen for dialogue dismiss events from DialogueUI
@@ -60,6 +83,13 @@ export class SocketEventManager {
 
   _bindServerEvents() {
     const s = this._socket;
+
+    // ── Session ──────────────────────────────────────────────────────────────
+    s.on(SERVER_EVENTS.SESSION_READY, (data) => {
+      this._token = data.token;
+      writeToken(data.token);
+      if (data.purpose) this._applyPurpose(data.purpose); // already revealed on an earlier visit
+    });
 
     // ── Dialogue ─────────────────────────────────────────────────────────────
     s.on(SERVER_EVENTS.NPC_DIALOGUE, (data) => {
@@ -86,14 +116,7 @@ export class SocketEventManager {
     // ── Purpose Reveal ────────────────────────────────────────────────────────
     s.on(SERVER_EVENTS.PURPOSE_REVEAL, (data) => {
       this._ui.showPurposeReveal(data);
-      // Set player aura in Three.js scene
-      window.__game?.revealPlayerAura?.(data.auraColor);
-      // Update identity badge
-      const badge = document.getElementById('player-role-badge');
-      if (badge) {
-        badge.textContent = data.display?.toUpperCase() || '';
-        badge.classList.add('revealed');
-      }
+      this._applyPurpose(data);
     });
 
     // ── NPC state change ─────────────────────────────────────────────────────
@@ -134,6 +157,16 @@ export class SocketEventManager {
     s.on(SERVER_EVENTS.NPC_SEEK, (data) => {
       this._effects.animateNPCSeek(data.npcId);
     });
+  }
+
+  /** Aura and identity badge — on reveal, and again when a player returns */
+  _applyPurpose(purpose) {
+    window.__game?.revealPlayerAura?.(purpose.auraColor);
+    const badge = document.getElementById('player-role-badge');
+    if (badge) {
+      badge.textContent = purpose.display?.toUpperCase() || '';
+      badge.classList.add('revealed');
+    }
   }
 
   // ── Client → Server emits ─────────────────────────────────────────────────

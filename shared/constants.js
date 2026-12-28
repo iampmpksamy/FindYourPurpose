@@ -71,6 +71,7 @@ const SERVER_EVENTS = {
   PLAYER_MOVED:      "player:moved",
   PLAYER_ROLE_SET:   "player:roleSet",
   EMOTE_RECEIVED:    "player:emote_received",
+  SESSION_READY:     "session:ready",      // private: player token + restored purpose
 };
 
 // ─── World effects ────────────────────────────────────────────────────────────
@@ -101,6 +102,7 @@ const THRESHOLDS = {
   NOTE_TTL_MS:              24 * 60 * 60 * 1000, // 24 hours
   NPC_DISMISS_COUNT:        3,    // clicks away before FRACTURED
   NPC_RETURN_TRUST_BONUS:   2,    // trust on 2nd visit
+  SESSION_RESUME_MS:        10 * 60 * 1000,  // back within 10 min = same session
   SESSION_SABLE_SEEK_MS:    60 * 60 * 1000,  // 60 min → Sable seeks player
 };
 

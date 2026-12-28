@@ -348,6 +348,12 @@ export function despawnRemotePlayer(playerId) {
   }
 }
 
+/** Removes everyone without notifications — used when the connection drops */
+export function clearRemotePlayers() {
+  for (const { mesh } of remotePlayers.values()) scene.remove(mesh);
+  remotePlayers.clear();
+}
+
 export function setRemotePlayerRole(playerId, auraColor) {
   const p = remotePlayers.get(playerId);
   if (!p) return;
@@ -671,6 +677,7 @@ async function boot() {
     spawnRemotePlayer,
     moveRemotePlayer,
     despawnRemotePlayer,
+    clearRemotePlayers,
     setRemotePlayerRole,
     placeWorldNote,
     addNotification,
