@@ -1,0 +1,127 @@
+{
+  "npc_id": "herald",
+  "dialogues": [
+    {
+      "id": "herald_first_meet",
+      "trigger": "player_enters_library_range",
+      "required_state": "OPEN",
+      "required_visit_count": 0,
+      "prompt": "You came through the forest path first, didn't you? That's — wait, I need to write that down. That changes something. I'm not sure what yet. Can you stay? I think you might be the variable I've been missing.",
+      "npc_preamble": "Every surface is covered in papers. Someone is moving between them too fast to follow, muttering. They stop when they see you.",
+      "choices": [
+        {
+          "id": "A",
+          "text": "What are you trying to figure out?",
+          "axes_delta": { "Expansion": 2, "Reflection": 1 },
+          "trust_delta": 2,
+          "flags_set": [],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": "Why people are here. What the world wants from them. I have seven theories and they all contradict each other. Which one do you want to hear first?"
+        },
+        {
+          "id": "B",
+          "text": "I came through the village path, actually.",
+          "axes_delta": { "Reflection": 1 },
+          "trust_delta": 1,
+          "flags_set": ["herald_path_corrected"],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": "Oh! Oh, that's — that changes it differently. See, that means — [furious scribbling] — yes, okay, your presence here makes more sense now. Different kind of sense. Still useful."
+        },
+        {
+          "id": "C",
+          "text": "What would make you certain?",
+          "axes_delta": { "Integration": 1, "Reflection": 1 },
+          "trust_delta": 2,
+          "flags_set": ["herald_asked_about_certainty"],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": "Someone telling me something true about themselves without being asked. Without context or motive. Just truth. Can you do that?"
+        }
+      ]
+    },
+    {
+      "id": "herald_truth_share",
+      "trigger": "player_approaches_herald",
+      "required_state": "OPEN",
+      "required_flags": ["herald_asked_about_certainty"],
+      "prompt": "You came back. Good. Tell me something true.",
+      "npc_preamble": "The Herald stops writing and gives you their full attention. This is clearly rare.",
+      "choices": [
+        {
+          "id": "A",
+          "text": "I'm here because something felt missing and I thought movement might fill it.",
+          "axes_delta": { "Reflection": 3, "Integration": 2 },
+          "trust_delta": 5,
+          "flags_set": ["player_shared_truth", "player_shared_path_choice"],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": "That's the realest thing anyone has said to me in weeks. [Scribbles urgently] You know what's interesting? Everyone who comes here for that reason ends up finding something else entirely. Not movement. Stillness."
+        },
+        {
+          "id": "B",
+          "text": "I chose the forest path because something was crying and I couldn't ignore it.",
+          "axes_delta": { "Connection": 2, "Expansion": 1 },
+          "trust_delta": 3,
+          "flags_set": ["player_shared_path_choice"],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": "Yes! That's the Connection archetype — but wait, you went toward rather than away, which is the unusual variant. That means — [pause] — you already know that care doesn't guarantee you'll be able to help. You go anyway."
+        },
+        {
+          "id": "C",
+          "text": "I honestly don't know why I'm here.",
+          "axes_delta": { "Reflection": 2 },
+          "trust_delta": 3,
+          "flags_set": ["player_shared_path_choice"],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": "That's actually the most useful data point I've collected. The people who don't know why they're here end up having the most specific purpose by the end. Counter-intuitive. Write that down. Oh — I should tell you, not myself."
+        }
+      ]
+    },
+    {
+      "id": "herald_mirror_moment",
+      "trigger": "player_session_30m",
+      "required_state": ["OPEN", "VULNERABLE"],
+      "auto_seek_player": true,
+      "prompt": "I've been following your movements — not to surveil you, I want to be clear — but I've noticed something. You always [DYNAMIC_BEHAVIOR_PATTERN] before you do anything else. Is that intentional?",
+      "dynamic_field": "DYNAMIC_BEHAVIOR_PATTERN",
+      "dynamic_source": "behavior_log_top_pattern",
+      "npc_preamble": "The Herald finds you. They look slightly out of breath, like they walked quickly to catch you.",
+      "choices": [
+        {
+          "id": "A",
+          "text": "I hadn't noticed. But now that you say it — yes, I think it is.",
+          "axes_delta": { "Reflection": 3, "Integration": 2 },
+          "trust_delta": 4,
+          "flags_set": ["mirror_moment_completed", "player_self_recognized"],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": "That's called a pattern of self. It's who you default to when no one is measuring you. That's the most important data I have. Thank you."
+        },
+        {
+          "id": "B",
+          "text": "No. I didn't even realize I was doing that.",
+          "axes_delta": { "Reflection": 2 },
+          "trust_delta": 3,
+          "flags_set": ["mirror_moment_completed"],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": "The best behaviors are unconscious. That means it costs you nothing — it's just who you are. That's worth knowing."
+        },
+        {
+          "id": "C",
+          "text": "Maybe. Why does it matter?",
+          "axes_delta": { "Expansion": 1 },
+          "trust_delta": 2,
+          "flags_set": ["mirror_moment_completed"],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": "Because you'll spend your whole life doing it regardless. You might as well understand it. I've found it helps."
+        }
+      ]
+    }
+  ]
+}

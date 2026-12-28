@@ -1,0 +1,125 @@
+{
+  "npc_id": "dorian",
+  "dialogues": [
+    {
+      "id": "dorian_first_meet",
+      "trigger": "player_enters_village_edge_range",
+      "required_state": "CLOSED",
+      "required_visit_count": 0,
+      "prompt": "These pillars took me three months. No one has asked why I built them where I did. Do you want to know? I've been waiting to tell someone for quite a while.",
+      "npc_preamble": "A man stands before an extraordinary stone structure — perfectly proportioned, intricate, and clearly the work of years. He doesn't look up immediately. When he does, there's a careful mix of pride and hope.",
+      "choices": [
+        {
+          "id": "A",
+          "text": "Yes — why did you build them here?",
+          "axes_delta": { "Connection": 1, "Expansion": 1 },
+          "trust_delta": 3,
+          "flags_set": ["dorian_asked_why_built_here"],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": "Because it's exactly where the light falls at midday in a way that makes the stone look like it's breathing. No one designed that. I discovered it by staying still long enough. Sit. I'll show you."
+        },
+        {
+          "id": "B",
+          "text": "It's impressive. What are they for?",
+          "axes_delta": { "Expansion": 1 },
+          "trust_delta": 1,
+          "flags_set": [],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": "They're not for anything. That's the point most people miss. A thing doesn't need utility to justify existing."
+        },
+        {
+          "id": "C",
+          "text": "[Walk past without comment]",
+          "axes_delta": {},
+          "trust_delta": -1,
+          "flags_set": ["dorian_work_ignored_once"],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": null
+        }
+      ]
+    },
+    {
+      "id": "dorian_open_dialogue",
+      "trigger": "player_approaches_dorian",
+      "required_state": "OPEN",
+      "required_flags": ["dorian_asked_why_built_here"],
+      "prompt": "I had a portfolio. Back where I came from. Buildings that bore my name. Important buildings. People know those buildings — they don't know me. Does that seem like a fair trade to you?",
+      "npc_preamble": "He's working on something new. He doesn't stop as he talks.",
+      "choices": [
+        {
+          "id": "A",
+          "text": "No. Legacy without relationship is a hollow kind of immortality.",
+          "axes_delta": { "Integration": 2, "Reflection": 1 },
+          "trust_delta": 3,
+          "flags_set": ["dorian_ego_challenged_gently"],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": "Hollow. Yes. That's the right word. I've been trying to find it for years. Where did you get it?"
+        },
+        {
+          "id": "B",
+          "text": "There are people who would trade everything to leave something that lasts.",
+          "axes_delta": { "Expansion": 1 },
+          "trust_delta": 1,
+          "flags_set": [],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": "I know. I was one of them. I'm not sure I still am. That's the thing that keeps me rebuilding — trying to understand what I'm actually after now."
+        },
+        {
+          "id": "C",
+          "text": "You should care less about recognition and more about the work itself.",
+          "axes_delta": { "Reflection": 1 },
+          "trust_delta": 0,
+          "flags_set": [],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": "Easy to say. I know the theory. The practice is different. I'll keep working on it."
+        }
+      ]
+    },
+    {
+      "id": "dorian_vulnerable",
+      "trigger": "player_approaches_dorian",
+      "required_state": "VULNERABLE",
+      "required_flags": ["dorian_ego_challenged_gently"],
+      "prompt": "I've been rebuilding everything here from memory. But the truth is — I can't quite remember the first building I ever made. The one I made before I knew anyone was watching. Do you know why that scares me?",
+      "npc_preamble": "He's stopped working. He's sitting on the ground, which looks strange given how composed he usually appears.",
+      "choices": [
+        {
+          "id": "A",
+          "text": "Because if you can't remember who you were before the audience, you don't know if you still exist without them.",
+          "axes_delta": { "Integration": 3, "Reflection": 2 },
+          "trust_delta": 5,
+          "flags_set": ["dorian_seen_fully"],
+          "world_effect": "warmth_filter",
+          "inner_voice_trigger": null,
+          "npc_response": "... You said it better than I could have. I'm going to sit with that. Don't go yet."
+        },
+        {
+          "id": "B",
+          "text": "Maybe that first building is still in you, underneath everything that came after.",
+          "axes_delta": { "Connection": 2, "Reflection": 1 },
+          "trust_delta": 3,
+          "flags_set": [],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": "I'd like to believe that. I'll try to find it. I might need someone to watch me while I look, just so I don't perform the searching too."
+        },
+        {
+          "id": "C",
+          "text": "Build something now. Right now. Without planning it.",
+          "axes_delta": { "Expansion": 2 },
+          "trust_delta": 2,
+          "flags_set": ["dorian_unplanned_build_prompted"],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": "[He stands slowly, picks up a stone, and places it without measuring anything. He stares at it for a long time.] Yes. That. I haven't done that in a very long time."
+        }
+      ]
+    }
+  ]
+}

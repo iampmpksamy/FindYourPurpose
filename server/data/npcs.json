@@ -1,0 +1,271 @@
+{
+  "npcs": [
+    {
+      "id": "mira",
+      "name": "Mira",
+      "archetype": "The Keeper of the Village",
+      "core_emotion": "Fear",
+      "location": { "scene": "village_gate", "world_pos": { "x": 0, "y": 0, "z": -12 } },
+      "aura_color": "#C97B84",
+      "initial_state": "CLOSED",
+      "state_transitions": {
+        "CLOSED": {
+          "to_OPEN": {
+            "conditions": [
+              { "type": "interaction_count", "operator": ">=", "value": 2 },
+              { "type": "choice_flag", "flag": "mira_empathetic_answer" }
+            ],
+            "condition_logic": "OR"
+          },
+          "to_FRACTURED": {
+            "conditions": [
+              { "type": "dismiss_count", "operator": ">=", "value": 3 }
+            ]
+          }
+        },
+        "OPEN": {
+          "to_VULNERABLE": {
+            "conditions": [
+              { "type": "trust", "operator": ">=", "value": 8 },
+              { "type": "choice_flag", "flag": "mira_fear_acknowledged" }
+            ],
+            "condition_logic": "AND"
+          },
+          "to_FRACTURED": {
+            "conditions": [
+              { "type": "choice_flag", "flag": "mira_mocked" }
+            ]
+          }
+        },
+        "VULNERABLE": {
+          "to_OPEN": {
+            "conditions": [
+              { "type": "choice_flag", "flag": "mira_dismissed_at_vulnerable" }
+            ]
+          }
+        },
+        "FRACTURED": {
+          "to_CLOSED": {
+            "conditions": [
+              { "type": "atonement_action", "action": "helped_village_member" }
+            ]
+          }
+        }
+      },
+      "relay_to": ["sable"],
+      "relay_triggers": ["mira_opened", "mira_vulnerable_reached"]
+    },
+    {
+      "id": "dorian",
+      "name": "Dorian",
+      "archetype": "The Builder at the Edge",
+      "core_emotion": "Ego",
+      "location": { "scene": "village_edge", "world_pos": { "x": 22, "y": 0, "z": 5 } },
+      "aura_color": "#1E3A5F",
+      "initial_state": "CLOSED",
+      "state_transitions": {
+        "CLOSED": {
+          "to_OPEN": {
+            "conditions": [
+              { "type": "interaction_count", "operator": ">=", "value": 2 },
+              { "type": "choice_flag", "flag": "dorian_asked_why_built_here" }
+            ],
+            "condition_logic": "OR"
+          }
+        },
+        "OPEN": {
+          "to_VULNERABLE": {
+            "conditions": [
+              { "type": "trust", "operator": ">=", "value": 10 },
+              { "type": "choice_flag", "flag": "dorian_ego_challenged_gently" }
+            ],
+            "condition_logic": "AND"
+          },
+          "to_FRACTURED": {
+            "conditions": [
+              { "type": "choice_flag", "flag": "dorian_work_ignored_twice" }
+            ]
+          }
+        },
+        "VULNERABLE": {
+          "to_OPEN": {
+            "conditions": [
+              { "type": "interaction_count", "operator": ">=", "value": 5 }
+            ]
+          }
+        },
+        "FRACTURED": {
+          "to_CLOSED": {
+            "conditions": [
+              { "type": "atonement_action", "action": "admired_dorian_structure" }
+            ]
+          }
+        }
+      },
+      "relay_to": ["sable"],
+      "relay_triggers": ["dorian_vulnerable_reached"]
+    },
+    {
+      "id": "sable",
+      "name": "Sable",
+      "archetype": "The Wandering Connector",
+      "core_emotion": "Kindness",
+      "location": { "scene": "wandering", "world_pos": null },
+      "movement_pattern": "roaming",
+      "aura_color": "#5A8C6E",
+      "initial_state": "OPEN",
+      "state_transitions": {
+        "OPEN": {
+          "to_VULNERABLE": {
+            "conditions": [
+              { "type": "trust", "operator": ">=", "value": 12 },
+              { "type": "choice_flag", "flag": "sable_asked_about_self" }
+            ],
+            "condition_logic": "AND"
+          },
+          "to_FRACTURED": {
+            "conditions": [
+              { "type": "choice_flag", "flag": "sable_message_rejected_twice" }
+            ]
+          }
+        },
+        "VULNERABLE": {
+          "to_OPEN": {
+            "conditions": [
+              { "type": "interaction_count", "operator": ">=", "value": 1 }
+            ]
+          }
+        },
+        "FRACTURED": {
+          "to_OPEN": {
+            "conditions": [
+              { "type": "atonement_action", "action": "delivered_a_message_for_sable" }
+            ]
+          }
+        }
+      },
+      "relay_receives_from": ["mira", "dorian", "herald", "kael"],
+      "relay_to": ["kael", "herald"],
+      "special_behaviors": {
+        "seeks_player_after_ms": 3600000,
+        "carries_cross_npc_messages": true,
+        "relational_map_giver": true
+      }
+    },
+    {
+      "id": "herald",
+      "name": "The Herald",
+      "archetype": "The Scholar Without a Name",
+      "core_emotion": "Confusion",
+      "location": { "scene": "tower_base_library", "world_pos": { "x": -30, "y": 0, "z": 40 } },
+      "aura_color": "#2D7D7D",
+      "initial_state": "OPEN",
+      "state_transitions": {
+        "OPEN": {
+          "to_VULNERABLE": {
+            "conditions": [
+              { "type": "trust", "operator": ">=", "value": 8 },
+              { "type": "player_shared_path_choice", "value": true }
+            ],
+            "condition_logic": "AND"
+          }
+        },
+        "VULNERABLE": {
+          "to_OPEN": {
+            "conditions": [
+              { "type": "interaction_count", "operator": ">=", "value": 1 }
+            ]
+          }
+        },
+        "FRACTURED": {
+          "to_OPEN": {
+            "conditions": [
+              { "type": "atonement_action", "action": "organized_herald_papers" }
+            ]
+          }
+        }
+      },
+      "special_behaviors": {
+        "tracks_player_behavior": true,
+        "activates_at_session_ms": 1800000,
+        "mirror_moment_npc": true
+      }
+    },
+    {
+      "id": "kael",
+      "name": "Kael",
+      "archetype": "The Exile on the Tower Steps",
+      "core_emotion": "Ambition",
+      "location": { "scene": "tower_steps", "world_pos": { "x": -28, "y": 0, "z": 50 } },
+      "aura_color": "#0D1B2A",
+      "initial_state": "CLOSED",
+      "state_transitions": {
+        "CLOSED": {
+          "to_OPEN": {
+            "conditions": [
+              { "type": "interaction_count", "operator": ">=", "value": 1 }
+            ]
+          }
+        },
+        "OPEN": {
+          "to_VULNERABLE": {
+            "conditions": [
+              { "type": "choice_flag", "flag": "kael_pushed_back_twice" },
+              { "type": "trust", "operator": ">=", "value": 6 }
+            ],
+            "condition_logic": "AND"
+          },
+          "to_FRACTURED": {
+            "conditions": [
+              { "type": "choice_flag", "flag": "kael_fully_agreed_three_times" }
+            ]
+          }
+        },
+        "VULNERABLE": {
+          "to_OPEN": {
+            "conditions": [
+              { "type": "interaction_count", "operator": ">=", "value": 1 }
+            ]
+          }
+        }
+      },
+      "special_behaviors": {
+        "gates_tower_access": true,
+        "purpose_revealer": true,
+        "listens_for_player_role": true
+      }
+    },
+    {
+      "id": "pip",
+      "name": "Pip",
+      "archetype": "The Eternal Child",
+      "core_emotion": "Longing",
+      "location": { "scene": "village_entrance", "world_pos": { "x": 3, "y": 0, "z": -8 } },
+      "aura_color": "#F0DFA0",
+      "initial_state": "CLOSED",
+      "state_transitions": {
+        "CLOSED": {
+          "to_OPEN": {
+            "conditions": [
+              { "type": "player_helped_pip_fall", "value": true }
+            ]
+          }
+        },
+        "OPEN": {
+          "to_VULNERABLE": {
+            "conditions": [
+              { "type": "trust", "operator": ">=", "value": 6 },
+              { "type": "pip_questions_answered", "operator": ">=", "value": 2 }
+            ],
+            "condition_logic": "AND"
+          }
+        }
+      },
+      "special_behaviors": {
+        "fall_event_on_player_arrive": true,
+        "asks_deep_questions": true,
+        "grants_curiosity_points": true
+      }
+    }
+  ]
+}

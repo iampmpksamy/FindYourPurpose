@@ -1,0 +1,166 @@
+{
+  "npc_id": "sable",
+  "dialogues": [
+    {
+      "id": "sable_first_meet",
+      "trigger": "player_encounters_sable_roaming",
+      "required_state": "OPEN",
+      "required_visit_count": 0,
+      "prompt": "I brought you something from the tower. The person there said they didn't think anyone would want it, so I thought — well, I thought you might be the kind of person who understands things people give up on.",
+      "npc_preamble": "Someone appears beside you without fanfare. They carry a satchel overflowing with papers and small objects. They hand you something small — a folded note from Kael.",
+      "relay_message_from": "kael",
+      "choices": [
+        {
+          "id": "A",
+          "text": "What's your name?",
+          "axes_delta": { "Connection": 1 },
+          "trust_delta": 1,
+          "flags_set": [],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": "Sable. And yours is already known here, even if you haven't introduced yourself. Places like this learn people faster than people learn themselves."
+        },
+        {
+          "id": "B",
+          "text": "Do you do this for everyone?",
+          "axes_delta": { "Reflection": 1 },
+          "trust_delta": 2,
+          "flags_set": ["sable_asked_about_habit"],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": "Yes. Though everyone is a different kind of yes. You're the kind I look forward to."
+        },
+        {
+          "id": "C",
+          "text": "Can I carry something for you?",
+          "axes_delta": { "Connection": 2, "Integration": 1 },
+          "trust_delta": 3,
+          "flags_set": ["sable_offered_help"],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": "Most people don't ask that. Yes. Take this to Mira — she's at the gate. Don't read it unless you decide you need to."
+        }
+      ]
+    },
+    {
+      "id": "sable_message_delivery",
+      "trigger": "player_delivers_sable_message",
+      "required_state": "OPEN",
+      "required_flags": ["sable_offered_help"],
+      "prompt": "You did it. How did she seem?",
+      "npc_preamble": "Sable is waiting where you left them.",
+      "choices": [
+        {
+          "id": "A",
+          "text": "Guarded. But she softened when she read it.",
+          "axes_delta": { "Connection": 2, "Reflection": 1 },
+          "trust_delta": 3,
+          "flags_set": ["sable_delivery_completed"],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": "That's Mira. She keeps herself at arm's length from most things. You saw further in than most people bother to look."
+        },
+        {
+          "id": "B",
+          "text": "She barely reacted. I didn't want to pry.",
+          "axes_delta": { "Reflection": 2 },
+          "trust_delta": 2,
+          "flags_set": ["sable_delivery_completed"],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": "That's okay. The message matters whether she shows it or not. Thank you for going."
+        },
+        {
+          "id": "C",
+          "text": "I read it. I'm sorry — I was curious.",
+          "axes_delta": { "Expansion": 2, "Integration": 1 },
+          "trust_delta": 1,
+          "flags_set": ["sable_delivery_completed", "sable_read_message"],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": "I figured you might. I wouldn't have given it to you if I didn't trust you with it. What did you think?"
+        }
+      ]
+    },
+    {
+      "id": "sable_about_self",
+      "trigger": "player_approaches_sable",
+      "required_state": "OPEN",
+      "required_flags": ["sable_delivery_completed"],
+      "prompt": "You keep asking me questions. Most people take what I give them and go. What is it you want to know?",
+      "npc_preamble": "For the first time, Sable is still. They're not reaching into the satchel.",
+      "choices": [
+        {
+          "id": "A",
+          "text": "What do you want? Not what you carry for others — what do you want?",
+          "axes_delta": { "Connection": 3, "Integration": 2 },
+          "trust_delta": 5,
+          "flags_set": ["sable_asked_about_self"],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": "I want someone to notice I'm tired. Not fix it. Not tell me to rest. Just... notice. You're the first person to ask anything close to that. I don't know what to do with it yet."
+        },
+        {
+          "id": "B",
+          "text": "Why do you give so much without asking for anything?",
+          "axes_delta": { "Reflection": 2, "Connection": 1 },
+          "trust_delta": 3,
+          "flags_set": ["sable_asked_about_habit"],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": "Because if I stop moving, I have to feel how empty it's become. The giving keeps the silence at bay."
+        },
+        {
+          "id": "C",
+          "text": "Where did you come from?",
+          "axes_delta": { "Expansion": 1 },
+          "trust_delta": 1,
+          "flags_set": [],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": "Somewhere I can't find anymore. I've been looking, in between deliveries. I'll let you know if I find it."
+        }
+      ]
+    },
+    {
+      "id": "sable_vulnerable",
+      "trigger": "player_approaches_sable",
+      "required_state": "VULNERABLE",
+      "required_flags": ["sable_asked_about_self"],
+      "prompt": "I have a grief I've never said to anyone. Not because it's too large. Because every time I tried, I couldn't find someone who would just let it exist without trying to solve it. Can you just... let it exist?",
+      "npc_preamble": "Sable sits down on the ground. Still. Really still.",
+      "choices": [
+        {
+          "id": "A",
+          "text": "[Sit beside them and say nothing]",
+          "axes_delta": { "Connection": 3, "Integration": 3 },
+          "trust_delta": 6,
+          "flags_set": ["sable_grief_held"],
+          "world_effect": "warmth_filter",
+          "inner_voice_trigger": "sable_grief_voice",
+          "npc_response": "... Yes. That. Exactly that. Thank you. That was all I needed."
+        },
+        {
+          "id": "B",
+          "text": "I'll try. Tell me.",
+          "axes_delta": { "Connection": 2, "Reflection": 1 },
+          "trust_delta": 4,
+          "flags_set": ["sable_grief_held"],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": "I had someone. This was before. I chose movement over them because I thought connection could be rebuilt from anywhere. It can't. That's the whole of it. I don't need it fixed. Just heard."
+        },
+        {
+          "id": "C",
+          "text": "That kind of grief means you loved something real.",
+          "axes_delta": { "Connection": 2 },
+          "trust_delta": 3,
+          "flags_set": [],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": "I know. That helps less than people think. But it doesn't hurt to hear it from you."
+        }
+      ]
+    }
+  ]
+}

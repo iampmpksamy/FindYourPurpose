@@ -1,0 +1,285 @@
+{
+  "triggers": [
+    {
+      "id": "trg_player_still",
+      "event": "player:still",
+      "condition": { "field": "durationMs", "operator": ">=", "value": 30000 },
+      "axes_delta": { "Reflection": 1 },
+      "world_effect": null,
+      "npc_effect": {
+        "type": "nearest_npc_glance",
+        "radius": 10
+      },
+      "inner_voice_trigger": "iv_01_still",
+      "cooldown_ms": 120000
+    },
+    {
+      "id": "trg_pip_ignored",
+      "event": "pip_fall_timeout",
+      "condition": { "field": "player_responded", "operator": "==", "value": false },
+      "axes_delta": { "Connection": -1 },
+      "world_effect": {
+        "type": "sky_dims",
+        "amount": 0.05
+      },
+      "npc_effect": {
+        "type": "npc_flag_set",
+        "npc_id": "pip",
+        "flag": "pip_rose_alone"
+      },
+      "inner_voice_trigger": "iv_02_pip_ignored",
+      "cooldown_ms": 0,
+      "fires_once": true
+    },
+    {
+      "id": "trg_pip_helped",
+      "event": "player:interact",
+      "condition": {
+        "field": "npc_id", "operator": "==", "value": "pip",
+        "AND": { "field": "within_ms_of_fall", "operator": "<=", "value": 8000 }
+      },
+      "axes_delta": { "Connection": 2 },
+      "world_effect": {
+        "type": "warmth_filter",
+        "duration_ms": 10000
+      },
+      "npc_effect": {
+        "type": "nearby_npcs_orient_to_player",
+        "radius": 20
+      },
+      "inner_voice_trigger": "iv_03_first_altruistic_act",
+      "cooldown_ms": 0,
+      "fires_once": true
+    },
+    {
+      "id": "trg_path_forest",
+      "event": "player:path",
+      "condition": { "field": "pathName", "operator": "==", "value": "forest" },
+      "axes_delta": { "Expansion": 1, "Connection": 1 },
+      "world_effect": {
+        "type": "scene_atmosphere",
+        "preset": "forest_entry"
+      },
+      "npc_effect": {
+        "type": "npc_visibility_increase",
+        "scene": "forest"
+      },
+      "inner_voice_trigger": "iv_04_forest_path",
+      "cooldown_ms": 0,
+      "fires_once": true,
+      "tags": ["path_forest"]
+    },
+    {
+      "id": "trg_path_village",
+      "event": "player:path",
+      "condition": { "field": "pathName", "operator": "==", "value": "village" },
+      "axes_delta": { "Connection": 1 },
+      "world_effect": {
+        "type": "scene_atmosphere",
+        "preset": "village_warm"
+      },
+      "npc_effect": null,
+      "inner_voice_trigger": null,
+      "post_check": {
+        "delay_ms": 5000,
+        "check": "excluded_npc_acknowledged",
+        "on_false": {
+          "inner_voice_trigger": "iv_06_village_path_exclusion",
+          "axes_delta": { "Integration": -1 }
+        }
+      },
+      "cooldown_ms": 0,
+      "fires_once": true,
+      "tags": ["path_village"]
+    },
+    {
+      "id": "trg_path_tower",
+      "event": "player:path",
+      "condition": { "field": "pathName", "operator": "==", "value": "tower" },
+      "axes_delta": { "Expansion": 2 },
+      "world_effect": {
+        "type": "scene_atmosphere",
+        "preset": "tower_approach"
+      },
+      "npc_effect": null,
+      "inner_voice_trigger": null,
+      "cooldown_ms": 0,
+      "fires_once": true,
+      "tags": ["path_tower"]
+    },
+    {
+      "id": "trg_npc_returned",
+      "event": "player:interact",
+      "condition": {
+        "field": "npc_interaction_count", "operator": "==", "value": 2
+      },
+      "axes_delta": { "Reflection": 2 },
+      "world_effect": null,
+      "npc_effect": {
+        "type": "npc_state_trust_bonus",
+        "trust_delta": 2
+      },
+      "inner_voice_trigger": "iv_05_npc_returned",
+      "cooldown_ms": 0
+    },
+    {
+      "id": "trg_npc_dismiss",
+      "event": "player:dismiss_dialogue",
+      "condition": { "field": "dismiss_count", "operator": ">=", "value": 3 },
+      "axes_delta": { "Connection": -2 },
+      "world_effect": null,
+      "npc_effect": {
+        "type": "npc_state_transition",
+        "to_state": "FRACTURED"
+      },
+      "inner_voice_trigger": null,
+      "cooldown_ms": 0
+    },
+    {
+      "id": "trg_note_left",
+      "event": "note:create",
+      "condition": { "field": "text_length", "operator": ">=", "value": 1 },
+      "axes_delta": { "Integration": 1 },
+      "world_effect": {
+        "type": "note_glow",
+        "position": "dynamic"
+      },
+      "npc_effect": null,
+      "inner_voice_trigger": null,
+      "cooldown_ms": 60000
+    },
+    {
+      "id": "trg_note_read",
+      "event": "note:read",
+      "condition": { "field": "durationMs", "operator": ">=", "value": 10000 },
+      "axes_delta": { "Connection": 1 },
+      "world_effect": {
+        "type": "note_persistent_glow",
+        "duration_ms": 3600000
+      },
+      "npc_effect": null,
+      "inner_voice_trigger": null,
+      "cooldown_ms": 30000
+    },
+    {
+      "id": "trg_tower_summit",
+      "event": "player:reach_location",
+      "condition": { "field": "location_id", "operator": "==", "value": "tower_summit" },
+      "axes_delta": { "Expansion": 2 },
+      "world_effect": {
+        "type": "panoramic_view_unlock"
+      },
+      "npc_effect": {
+        "type": "npc_awareness_set",
+        "npc_id": "kael",
+        "awareness": "player_reached_summit"
+      },
+      "inner_voice_trigger": "iv_07_tower_summit",
+      "cooldown_ms": 0,
+      "fires_once": true
+    },
+    {
+      "id": "trg_proximity_bond",
+      "event": "player:near_player",
+      "condition": { "field": "duration_ms", "operator": ">=", "value": 60000 },
+      "axes_delta": { "Connection": 1 },
+      "world_effect": {
+        "type": "shared_warmth_effect",
+        "radius": 5
+      },
+      "npc_effect": {
+        "type": "nearby_npcs_more_talkative",
+        "radius": 15
+      },
+      "inner_voice_trigger": null,
+      "cooldown_ms": 300000
+    },
+    {
+      "id": "trg_session_15m",
+      "event": "session:milestone",
+      "condition": { "field": "active_ms", "operator": ">=", "value": 900000 },
+      "axes_delta": {},
+      "world_effect": null,
+      "npc_effect": null,
+      "player_effect": {
+        "type": "depth_level_set",
+        "value": 2
+      },
+      "inner_voice_trigger": null,
+      "cooldown_ms": 0,
+      "fires_once": true
+    },
+    {
+      "id": "trg_session_30m",
+      "event": "session:milestone",
+      "condition": { "field": "active_ms", "operator": ">=", "value": 1800000 },
+      "axes_delta": {},
+      "world_effect": null,
+      "npc_effect": {
+        "type": "npc_seek_player",
+        "npc_id": "herald"
+      },
+      "player_effect": {
+        "type": "depth_level_set",
+        "value": 3
+      },
+      "inner_voice_trigger": null,
+      "cooldown_ms": 0,
+      "fires_once": true
+    },
+    {
+      "id": "trg_session_60m_cumulative",
+      "event": "session:cumulative_milestone",
+      "condition": { "field": "total_play_ms", "operator": ">=", "value": 3600000 },
+      "axes_delta": {},
+      "world_effect": null,
+      "npc_effect": {
+        "type": "npc_seek_player",
+        "npc_id": "sable"
+      },
+      "player_effect": {
+        "type": "role_lock_window_open"
+      },
+      "inner_voice_trigger": null,
+      "cooldown_ms": 0,
+      "fires_once": true
+    },
+    {
+      "id": "trg_no_player_contact_20m",
+      "event": "session:milestone",
+      "condition": {
+        "field": "active_ms", "operator": ">=", "value": 1200000,
+        "AND": { "field": "player_interactions", "operator": "==", "value": 0 }
+      },
+      "axes_delta": {},
+      "world_effect": null,
+      "npc_effect": null,
+      "inner_voice_trigger": "iv_08_no_player_contact",
+      "cooldown_ms": 0,
+      "fires_once": true
+    },
+    {
+      "id": "trg_purpose_threshold",
+      "event": "behavior:axis_threshold",
+      "condition": {
+        "field": "axis_percent", "operator": ">=", "value": 70,
+        "AND": { "field": "sustained_ms", "operator": ">=", "value": 1200000 }
+      },
+      "axes_delta": {},
+      "world_effect": {
+        "type": "sky_shift_role_color"
+      },
+      "npc_effect": {
+        "type": "npc_seek_player",
+        "npc_id": "dynamic",
+        "logic": "highest_trust_between_sable_kael"
+      },
+      "player_effect": {
+        "type": "role_lock"
+      },
+      "inner_voice_trigger": "iv_10_purpose_threshold",
+      "cooldown_ms": 0,
+      "fires_once": true
+    }
+  ]
+}

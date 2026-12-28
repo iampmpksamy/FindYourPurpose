@@ -1,0 +1,194 @@
+{
+  "npc_id": "mira",
+  "dialogues": [
+    {
+      "id": "mira_gate_first",
+      "trigger": "player_enters_village_gate_range",
+      "required_state": "CLOSED",
+      "required_visit_count": 0,
+      "prompt": "Who sent you?",
+      "npc_preamble": "A woman with watchful eyes steps forward from the gate, lamp in hand. She doesn't look hostile. She looks tired from being careful for too long.",
+      "choices": [
+        {
+          "id": "A",
+          "text": "Someone told me this place matters.",
+          "axes_delta": { "Connection": 1, "Expansion": 1 },
+          "trust_delta": 2,
+          "flags_set": ["mira_empathetic_answer"],
+          "world_effect": "gate_lamp_brightens",
+          "inner_voice_trigger": null,
+          "npc_response": "Then you're already ahead of most. Come in. But know that I remember faces."
+        },
+        {
+          "id": "B",
+          "text": "No one. I just arrived.",
+          "axes_delta": { "Reflection": 1 },
+          "trust_delta": 1,
+          "flags_set": [],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": "Honest. That's something. Most people arrive with a story already prepared. Go on through."
+        },
+        {
+          "id": "C",
+          "text": "[Stay silent]",
+          "axes_delta": { "Integration": 1 },
+          "trust_delta": 0,
+          "flags_set": [],
+          "world_effect": "mira_tilts_head",
+          "inner_voice_trigger": null,
+          "npc_response": "Interesting. You're the quiet kind. We'll see what that means. The gate is open."
+        }
+      ]
+    },
+    {
+      "id": "mira_second_visit",
+      "trigger": "player_approaches_mira",
+      "required_state": "OPEN",
+      "required_visit_count": 2,
+      "prompt": "You came back. Did you find what you were looking for?",
+      "npc_preamble": "Mira's posture softens slightly. She remembers you.",
+      "choices": [
+        {
+          "id": "A",
+          "text": "Not yet. I'm still figuring out what I'm looking for.",
+          "axes_delta": { "Reflection": 2 },
+          "trust_delta": 2,
+          "flags_set": [],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": "That's honest. Most people pretend they know. Sit with me a moment if you have time."
+        },
+        {
+          "id": "B",
+          "text": "The forest path. What's in there?",
+          "axes_delta": { "Expansion": 1 },
+          "trust_delta": 1,
+          "flags_set": ["mira_asked_about_forest"],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": "Trouble. Or growth. I've never been able to tell the difference. I stopped going years ago."
+        },
+        {
+          "id": "C",
+          "text": "You seem like you've been here a long time.",
+          "axes_delta": { "Connection": 2 },
+          "trust_delta": 3,
+          "flags_set": ["mira_personal_acknowledged"],
+          "world_effect": null,
+          "inner_voice_trigger": "mira_npc_returned",
+          "npc_response": "Longer than most. There are worse fates than watching over a gate. I tell myself that."
+        }
+      ]
+    },
+    {
+      "id": "mira_fear_dialogue",
+      "trigger": "player_approaches_mira",
+      "required_state": "OPEN",
+      "required_flags": ["mira_personal_acknowledged"],
+      "prompt": "The walls have kept something out for years. But lately I wonder if they've also kept something in. Have you ever been so careful about something that you forgot to live near it?",
+      "npc_preamble": "She looks at the gate for a long moment before looking back at you.",
+      "choices": [
+        {
+          "id": "A",
+          "text": "Yes. I think I do that too.",
+          "axes_delta": { "Connection": 2, "Integration": 2 },
+          "trust_delta": 4,
+          "flags_set": ["mira_fear_acknowledged"],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": "Then maybe you'll understand. Come back when you've had time to think. I'll be here. I'm always here."
+        },
+        {
+          "id": "B",
+          "text": "You should try leaving. Even just for a day.",
+          "axes_delta": { "Expansion": 2 },
+          "trust_delta": 2,
+          "flags_set": ["mira_challenged_gently"],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": "I know. I know that. Knowing a thing and doing it are very different weights."
+        },
+        {
+          "id": "C",
+          "text": "What came from the forest that night?",
+          "axes_delta": { "Expansion": 1 },
+          "trust_delta": -1,
+          "flags_set": ["mira_pressed_on_fear"],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": "I'd rather not. Some things get larger the more you describe them."
+        }
+      ]
+    },
+    {
+      "id": "mira_vulnerable",
+      "trigger": "player_approaches_mira",
+      "required_state": "VULNERABLE",
+      "required_flags": ["mira_fear_acknowledged"],
+      "prompt": "I haven't slept well in eleven years. Not really. What does it feel like when you trust something enough to let your guard down?",
+      "npc_preamble": "This time Mira doesn't wait for you to speak first. She's been waiting to ask this.",
+      "choices": [
+        {
+          "id": "A",
+          "text": "Like falling, but slowly. You just have to decide the ground is safe.",
+          "axes_delta": { "Connection": 3, "Integration": 2 },
+          "trust_delta": 5,
+          "flags_set": ["mira_helped_sleep"],
+          "world_effect": "warmth_filter",
+          "inner_voice_trigger": null,
+          "npc_response": "That's... I'll think about that. Thank you for answering me like I was a real person asking a real question."
+        },
+        {
+          "id": "B",
+          "text": "I'm not sure I know how either.",
+          "axes_delta": { "Reflection": 2, "Connection": 1 },
+          "trust_delta": 3,
+          "flags_set": [],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": "Funny. I thought you'd have it figured out. I suppose we're both working on it."
+        },
+        {
+          "id": "C",
+          "text": "[Sit beside her without speaking]",
+          "axes_delta": { "Integration": 3, "Connection": 2 },
+          "trust_delta": 4,
+          "flags_set": ["mira_sat_with"],
+          "world_effect": "warmth_filter",
+          "inner_voice_trigger": "mira_sat_with_voice",
+          "npc_response": "... Yes. This is good. Thank you."
+        }
+      ]
+    },
+    {
+      "id": "mira_fractured",
+      "trigger": "player_approaches_mira",
+      "required_state": "FRACTURED",
+      "prompt": "...",
+      "npc_preamble": "Mira barely looks up. Her lamp is turned down.",
+      "choices": [
+        {
+          "id": "A",
+          "text": "I'm sorry for how I acted.",
+          "axes_delta": { "Integration": 1 },
+          "trust_delta": 1,
+          "flags_set": [],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": "I hear you. I'll need a little time. Come back."
+        },
+        {
+          "id": "B",
+          "text": "[Walk away]",
+          "axes_delta": {},
+          "trust_delta": -1,
+          "flags_set": [],
+          "world_effect": "wind_picks_up",
+          "inner_voice_trigger": null,
+          "npc_response": null
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,88 @@
+{
+  "inner_voice_catalogue": [
+    {
+      "id": "iv_01_still",
+      "trigger": "player_still_30s",
+      "depth_level": 1,
+      "cooldown_override_ms": null,
+      "text": "You stopped. Most people don't realize how often they stop — not because something is wrong, but because something is uncertain. Uncertainty and danger feel the same from the inside. You're here, though. That's a kind of answer."
+    },
+    {
+      "id": "iv_02_pip_ignored",
+      "trigger": "pip_ignored",
+      "depth_level": 1,
+      "cooldown_override_ms": 0,
+      "text": "You kept walking. Maybe you thought someone else would stop. Maybe you didn't want to get involved. Both of those are honest reasons. The question that doesn't go away is this: what would you need to believe about yourself to walk back and check?"
+    },
+    {
+      "id": "iv_03_first_altruistic_act",
+      "trigger": "first_act_benefiting_other",
+      "depth_level": 1,
+      "cooldown_override_ms": 0,
+      "text": "You did something for someone who cannot repay you and doesn't know your name. I want you to notice how that feels in your body right now — not the story you tell yourself about it, not what it means. Just the feeling itself. Remember it. That is what you are when no one is measuring you."
+    },
+    {
+      "id": "iv_04_forest_path",
+      "trigger": "path_chosen_forest",
+      "depth_level": 1,
+      "cooldown_override_ms": 0,
+      "text": "The crying you hear might not be distress. It might just be what honesty sounds like when no one has made space for it in a long time. You chose to walk toward it instead of away. Some people spend their whole lives making that choice and still find it hard. You are doing it right now."
+    },
+    {
+      "id": "iv_05_npc_returned",
+      "trigger": "npc_visited_second_time",
+      "depth_level": 1,
+      "cooldown_override_ms": null,
+      "text": "You came back. Most people treat a person like a box to open once. You are treating this one like a person whose story takes more than one sitting. That is rarer than you might think. They have noticed, even if they haven't said so yet."
+    },
+    {
+      "id": "iv_06_village_path_exclusion",
+      "trigger": "village_path_chosen_with_excluded_npc_ignored",
+      "depth_level": 2,
+      "cooldown_override_ms": 0,
+      "text": "Belonging is one of the oldest hungers there is. It is completely understandable that you walked toward the light. I only ask you to hold this: there was someone at the edge of it who didn't get to come in. Not because of anything they did. Just because. Do you know that feeling from the other side?"
+    },
+    {
+      "id": "iv_07_tower_summit",
+      "trigger": "tower_summit_reached",
+      "depth_level": 2,
+      "cooldown_override_ms": 0,
+      "text": "From up here everything looks knowable. I understand why people climb. But there's something I want you to see — look at the village, not at the landscape. See how small the people are from here? This is the view that makes it easy to care about ideas and hard to care about individuals. Both matter. The question is which one you reach for first."
+    },
+    {
+      "id": "iv_08_no_player_contact",
+      "trigger": "session_20m_no_player_interaction",
+      "depth_level": 2,
+      "cooldown_override_ms": null,
+      "text": "You've been here for a while now without reaching out to anyone. That might be shyness. It might be self-sufficiency. It might be that you're used to not being received well. All of those are valid. I'm not asking you to change. I'm just asking: what would it take for you to say hello to a stranger and mean it?"
+    },
+    {
+      "id": "iv_09_kael_listened",
+      "trigger": "kael_full_story_heard_without_disagreeing",
+      "depth_level": 2,
+      "cooldown_override_ms": 0,
+      "text": "You let someone tell a painful story without correcting it. That is harder than it sounds. The urge to fix and to clarify and to offer a better perspective is the urge to protect yourself from fully feeling what someone else felt. You didn't do that. You just... listened. Kael hasn't had that in a very long time. Neither, I suspect, have you."
+    },
+    {
+      "id": "iv_10_purpose_threshold",
+      "trigger": "purpose_reveal_voice",
+      "depth_level": 3,
+      "cooldown_override_ms": 0,
+      "text": "You have been here long enough now that the world has learned the shape of you. Not who you performed — who you defaulted to when no one was watching, when there was no reward, when it was just you and a choice. That shape has a name. It was never assigned to you. You built it yourself, one small moment at a time. Are you ready to hear it?"
+    },
+    {
+      "id": "iv_11_mira_sat_with",
+      "trigger": "mira_sat_with_voice",
+      "depth_level": 2,
+      "cooldown_override_ms": 0,
+      "text": "You chose silence when words would have been easier. That takes a particular kind of confidence — the confidence that your presence alone is enough. Most people talk to fill the distance. You just closed it."
+    },
+    {
+      "id": "iv_12_sable_grief",
+      "trigger": "sable_grief_voice",
+      "depth_level": 3,
+      "cooldown_override_ms": 0,
+      "text": "You held someone's grief without trying to put it down. The weight you felt wasn't burden — it was trust. People only hand you something that heavy when they believe you won't drop it. They were right."
+    }
+  ]
+}

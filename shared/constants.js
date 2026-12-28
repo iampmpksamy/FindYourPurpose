@@ -1,0 +1,114 @@
+// ─────────────────────────────────────────────────────────────────────────────
+// shared/constants.js
+// Single source of truth for all game identifiers.
+// Import this in both client and server code.
+// ─────────────────────────────────────────────────────────────────────────────
+
+const NPC_IDS = {
+  MIRA:   "mira",
+  DORIAN: "dorian",
+  SABLE:  "sable",
+  HERALD: "herald",
+  KAEL:   "kael",
+  PIP:    "pip",
+};
+
+const NPC_STATES = {
+  CLOSED:     "CLOSED",
+  OPEN:       "OPEN",
+  VULNERABLE: "VULNERABLE",
+  FRACTURED:  "FRACTURED",
+};
+
+const AXES = {
+  CONNECTION:  "Connection",
+  REFLECTION:  "Reflection",
+  EXPANSION:   "Expansion",
+  INTEGRATION: "Integration",
+};
+
+const ROLES = {
+  GUIDE:     "GUIDE",
+  BUILDER:   "BUILDER",
+  SEEKER:    "SEEKER",
+  CONNECTOR: "CONNECTOR",
+};
+
+const PATHS = {
+  FOREST:  "forest",
+  VILLAGE: "village",
+  TOWER:   "tower",
+};
+
+// ─── Client → Server events ───────────────────────────────────────────────────
+const CLIENT_EVENTS = {
+  PLAYER_SET_NAME:   "player:setName",     // sent once after connect
+  PLAYER_MOVE:       "player:move",
+  PLAYER_INTERACT:   "player:interact",
+  PLAYER_STILL:      "player:still",
+  PLAYER_PATH:       "player:path",
+  DIALOGUE_CHOICE:   "dialogue:choice",
+  DIALOGUE_DISMISS:  "dialogue:dismiss",
+  NOTE_CREATE:       "note:create",
+  NOTE_READ:         "note:read",
+  NOTE_PLACED:       "note:placed",        // broadcast from server to all
+  PROXIMITY_EMOTE:   "player:emote",
+  NEAR_PLAYER:       "player:near_player",
+  REACH_LOCATION:    "player:reach_location",
+};
+
+// ─── Server → Client events ───────────────────────────────────────────────────
+const SERVER_EVENTS = {
+  NPC_STATE_CHANGE:  "npc:stateChange",
+  NPC_DIALOGUE:      "npc:dialogue",
+  NPC_SEEK:          "npc:seek",
+  INNER_VOICE_FIRE:  "innerVoice:fire",
+  ATMOSPHERE_UPDATE: "atmosphere:update",
+  PURPOSE_REVEAL:    "purpose:reveal",
+  WORLD_EFFECT:      "world:effect",
+  PLAYER_JOINED:     "player:joined",
+  PLAYER_LEFT:       "player:left",
+  PLAYER_MOVED:      "player:moved",
+  PLAYER_ROLE_SET:   "player:roleSet",
+  EMOTE_RECEIVED:    "player:emote_received",
+};
+
+// ─── World effects ────────────────────────────────────────────────────────────
+const WORLD_EFFECTS = {
+  GATE_LAMP_BRIGHTENS:  "gate_lamp_brightens",
+  SKY_DIMS:             "sky_dims",
+  WARMTH_FILTER:        "warmth_filter",
+  WIND_PICKS_UP:        "wind_picks_up",
+  FLOWERS_BLOOM:        "flowers_bloom",
+  MIRA_TILTS_HEAD:      "mira_tilts_head",
+  FOREST_CRYING_LOUDER: "forest_crying_louder",
+};
+
+// ─── Emote types (player-to-player) ──────────────────────────────────────────
+const EMOTES = ["nod", "pause", "point", "sit", "wave"];
+
+// ─── Thresholds ───────────────────────────────────────────────────────────────
+const THRESHOLDS = {
+  ROLE_LOCK_AXIS_PERCENT:   70,    // % of max axis score to trigger role
+  ROLE_LOCK_DURATION_MS:    20 * 60 * 1000,  // 20 continuous minutes
+  DEPTH_LEVEL_2_MS:         15 * 60 * 1000,  // 15 min active play
+  DEPTH_LEVEL_3_MS:         30 * 60 * 1000,  // 30 min cumulative
+  INNER_VOICE_COOLDOWN_MS:  3 * 60 * 1000,   // 3 min between voices
+  STILL_TRIGGER_MS:         30 * 1000,        // 30s still = trigger
+  PROXIMITY_DISTANCE:       5,                // units
+  PROXIMITY_BOND_MS:        60 * 1000,        // 60s near same player = effect
+  NOTE_MAX_CHARS:           80,
+  NOTE_TTL_MS:              24 * 60 * 60 * 1000, // 24 hours
+  NPC_DISMISS_COUNT:        3,    // clicks away before FRACTURED
+  NPC_RETURN_TRUST_BONUS:   2,    // trust on 2nd visit
+  SESSION_SABLE_SEEK_MS:    60 * 60 * 1000,  // 60 min → Sable seeks player
+};
+
+// ─── Axis max (for normalization) ─────────────────────────────────────────────
+const AXIS_MAX = 100;
+
+module.exports = {
+  NPC_IDS, NPC_STATES, AXES, ROLES, PATHS,
+  CLIENT_EVENTS, SERVER_EVENTS, WORLD_EFFECTS,
+  EMOTES, THRESHOLDS, AXIS_MAX,
+};

@@ -1,0 +1,213 @@
+{
+  "npc_id": "kael",
+  "dialogues": [
+    {
+      "id": "kael_first_meet",
+      "trigger": "player_enters_tower_steps_range",
+      "required_state": "CLOSED",
+      "required_visit_count": 0,
+      "prompt": "I could tell you the fastest way to everything in this world. But I'm curious — what are you actually looking for? Most people don't know until they say it out loud. Go ahead. I'm not in any hurry.",
+      "npc_preamble": "A man sits on the lowest step, elbows on knees, looking at you with the measured calm of someone who has decided patience is the only dignified response to his situation.",
+      "choices": [
+        {
+          "id": "A",
+          "text": "I'm trying to understand what this place is.",
+          "axes_delta": { "Reflection": 1, "Expansion": 1 },
+          "trust_delta": 1,
+          "flags_set": [],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": "Good question. Better than most. Come back when you've formed a theory. I'd like to hear it."
+        },
+        {
+          "id": "B",
+          "text": "I'm not sure. I think I'm looking for myself.",
+          "axes_delta": { "Reflection": 2, "Integration": 1 },
+          "trust_delta": 2,
+          "flags_set": ["kael_honest_answer"],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": "That's the most honest thing anyone has said to me in some time. Sit down for a moment."
+        },
+        {
+          "id": "C",
+          "text": "I want to get to the top of that tower.",
+          "axes_delta": { "Expansion": 2 },
+          "trust_delta": 0,
+          "flags_set": ["kael_tower_requested"],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": "Most do. You'll need to earn that. Come back after you've spoken to at least two others here."
+        }
+      ]
+    },
+    {
+      "id": "kael_story_share",
+      "trigger": "player_approaches_kael",
+      "required_state": "OPEN",
+      "required_flags": ["kael_honest_answer"],
+      "prompt": "I used to lead something. A group of people building toward something I believed was important. They removed me. Unanimously. Do you know what that feels like — to be rejected by the people you sacrificed the most for?",
+      "npc_preamble": "He isn't asking for sympathy. He's asking if you can handle the weight of an honest answer.",
+      "choices": [
+        {
+          "id": "A",
+          "text": "That sounds like it broke something in you.",
+          "axes_delta": { "Connection": 2 },
+          "trust_delta": 2,
+          "flags_set": [],
+          "world_effect": null,
+          "inner_voice_trigger": "kael_listened_voice",
+          "npc_response": "It did. I've been deciding whether that break is a wound or an opening. Haven't made up my mind yet."
+        },
+        {
+          "id": "B",
+          "text": "Maybe they had a reason you couldn't see.",
+          "axes_delta": { "Integration": 2 },
+          "trust_delta": 3,
+          "flags_set": ["kael_pushed_back_once"],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": "... I've considered that. I've considered it more than I'd like to admit. What makes you say it?"
+        },
+        {
+          "id": "C",
+          "text": "You're still right, even if they couldn't see it.",
+          "axes_delta": { "Expansion": 1 },
+          "trust_delta": -1,
+          "flags_set": ["kael_fully_agreed_once"],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": "You think that's what I want to hear. You're not wrong. But it doesn't help me move."
+        }
+      ]
+    },
+    {
+      "id": "kael_pushback_continue",
+      "trigger": "player_approaches_kael",
+      "required_state": "OPEN",
+      "required_flags": ["kael_pushed_back_once"],
+      "prompt": "You said they might have had a reason. Tell me what you actually think. Don't be kind about it.",
+      "npc_preamble": "He's leaning forward now. This is the first time he's asked for something.",
+      "choices": [
+        {
+          "id": "A",
+          "text": "I think you probably led well — and also made people feel like instruments.",
+          "axes_delta": { "Integration": 3, "Connection": 1 },
+          "trust_delta": 4,
+          "flags_set": ["kael_pushed_back_twice"],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": "...[Long pause] That's the first time anyone's said that and it felt like something I needed to hear rather than something designed to hurt me. Thank you."
+        },
+        {
+          "id": "B",
+          "text": "I think you're still here waiting for an apology that won't come.",
+          "axes_delta": { "Expansion": 2, "Reflection": 1 },
+          "trust_delta": 3,
+          "flags_set": ["kael_pushed_back_twice"],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": "That's harder to hear. And probably more accurate. What do you do when an apology won't come?"
+        },
+        {
+          "id": "C",
+          "text": "I think you know the answer and you just need someone to confirm it.",
+          "axes_delta": { "Reflection": 2 },
+          "trust_delta": 2,
+          "flags_set": ["kael_pushed_back_twice"],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": "Maybe. Maybe that's all any of us are doing in conversations like this."
+        }
+      ]
+    },
+    {
+      "id": "kael_vulnerable",
+      "trigger": "player_approaches_kael",
+      "required_state": "VULNERABLE",
+      "prompt": "I've been sitting on these steps for long enough that I've started to wonder if I'm waiting to go up, or waiting for permission to go back to being ordinary. Do you think there's dignity in giving up on being exceptional?",
+      "npc_preamble": "For the first time, he isn't watching the path. He's watching the sky.",
+      "choices": [
+        {
+          "id": "A",
+          "text": "Ordinary done honestly is more rare than exceptional done performatively.",
+          "axes_delta": { "Integration": 3, "Reflection": 2 },
+          "trust_delta": 5,
+          "flags_set": ["kael_released"],
+          "world_effect": "warmth_filter",
+          "inner_voice_trigger": null,
+          "npc_response": "I needed to hear that from someone I respect. Go up. The door's unlocked. It always was."
+        },
+        {
+          "id": "B",
+          "text": "There's dignity in choosing what matters to you rather than what impresses others.",
+          "axes_delta": { "Integration": 2, "Connection": 2 },
+          "trust_delta": 4,
+          "flags_set": ["kael_released"],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": "Then I've been impressing ghosts. The tower is yours. And maybe mine too, again. In time."
+        },
+        {
+          "id": "C",
+          "text": "I don't know. But I think sitting here indefinitely isn't the answer either.",
+          "axes_delta": { "Reflection": 2 },
+          "trust_delta": 2,
+          "flags_set": [],
+          "world_effect": null,
+          "inner_voice_trigger": null,
+          "npc_response": "No. It isn't. I know that. I just needed someone to say it without pity."
+        }
+      ]
+    },
+    {
+      "id": "kael_purpose_question",
+      "trigger": "purpose_threshold_met",
+      "required_state": ["OPEN", "VULNERABLE"],
+      "prompt": "You've been here long enough that I've been watching you. I want to ask you one question and I want you to answer without thinking about it too long. What do you return to, when things get hard?",
+      "npc_preamble": "He finds you wherever you are. Sits nearby. Asks quietly.",
+      "choices": [
+        {
+          "id": "A",
+          "text": "Other people.",
+          "axes_delta": { "Connection": 2 },
+          "trust_delta": 1,
+          "flags_set": ["purpose_answer_connection"],
+          "world_effect": null,
+          "inner_voice_trigger": "purpose_reveal_voice",
+          "npc_response": "Then you already know your purpose. The world just needed to catch up. Give me a moment — I want to say it back to you properly."
+        },
+        {
+          "id": "B",
+          "text": "Trying to understand why things happened.",
+          "axes_delta": { "Reflection": 2 },
+          "trust_delta": 1,
+          "flags_set": ["purpose_answer_reflection"],
+          "world_effect": null,
+          "inner_voice_trigger": "purpose_reveal_voice",
+          "npc_response": "A Seeker. Of course. The world has been showing you things no one else could see. Let me tell you what I observed."
+        },
+        {
+          "id": "C",
+          "text": "Making something.",
+          "axes_delta": { "Expansion": 1, "Integration": 1 },
+          "trust_delta": 1,
+          "flags_set": ["purpose_answer_building"],
+          "world_effect": null,
+          "inner_voice_trigger": "purpose_reveal_voice",
+          "npc_response": "A Builder. You leave marks. I've seen them. Some of them are still here after you've moved on. Let me describe what I saw."
+        },
+        {
+          "id": "D",
+          "text": "Getting two people to talk to each other.",
+          "axes_delta": { "Connection": 1, "Integration": 2 },
+          "trust_delta": 1,
+          "flags_set": ["purpose_answer_connecting"],
+          "world_effect": null,
+          "inner_voice_trigger": "purpose_reveal_voice",
+          "npc_response": "A Connector. You're the reason some things in this world still hold together. Sit down — this will take a minute to say properly."
+        }
+      ]
+    }
+  ]
+}

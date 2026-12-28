@@ -1,0 +1,117 @@
+{
+  "roles": [
+    {
+      "id": "GUIDE",
+      "display_name": "The Guide",
+      "archetype": "The Compassionate Leader",
+      "axis_weights": {
+        "Connection": 0.50,
+        "Reflection": 0.20,
+        "Expansion": 0.15,
+        "Integration": 0.15
+      },
+      "lock_threshold": 70,
+      "aura_color": "#5A8C6E",
+      "sky_shift_color": "#B2DFDB",
+      "world_effects_on_lock": ["flowers_bloom", "warmth_filter"],
+      "special_abilities": [
+        "new_players_nudged_toward_you",
+        "npc_memory_of_you_persists_longer",
+        "mira_calmed_by_proximity"
+      ],
+      "statements": [
+        "You are the person who stayed when others left. Without making an announcement, you became the reason several things in this world held together. That is your purpose: to be a presence others can orient toward when they lose their direction.",
+        "You do not lead by telling people what to do. You lead by being consistently, quietly present. People around you feel safer making choices because you give them room to be wrong. That is an extraordinary and uncommon gift.",
+        "You are the person others come back to. Not because you have answers — but because you make it safe to not have them. You have been doing this since you arrived, even when no one thanked you for it. Especially then."
+      ]
+    },
+    {
+      "id": "BUILDER",
+      "display_name": "The Builder",
+      "archetype": "The Purposeful Architect",
+      "axis_weights": {
+        "Connection": 0.15,
+        "Reflection": 0.45,
+        "Expansion": 0.20,
+        "Integration": 0.20
+      },
+      "lock_threshold": 70,
+      "aura_color": "#1E3A5F",
+      "sky_shift_color": "#90CAF9",
+      "world_effects_on_lock": ["structure_glow"],
+      "special_abilities": [
+        "persistent_world_objects",
+        "object_remains_after_logoff",
+        "dorian_recognizes_player_as_peer"
+      ],
+      "statements": [
+        "You are the person who leaves marks. Not for recognition — you simply cannot help but make things more ordered, more considered, more lasting than you found them. Your purpose is to build the conditions in which others can do their best work.",
+        "You think in systems. You notice what others miss: the inefficiency, the gap, the thing that could work better. Your purpose is not to be admired for what you make — it is to make things that outlast you and serve people who will never know your name.",
+        "You have been quietly, methodically improving this world since you arrived. Most of it went unnoticed. That is not failure — that is craft. Your purpose is the quality of the work, not the size of the audience."
+      ]
+    },
+    {
+      "id": "SEEKER",
+      "display_name": "The Seeker",
+      "archetype": "The Honest Wanderer",
+      "axis_weights": {
+        "Connection": 0.10,
+        "Reflection": 0.40,
+        "Expansion": 0.40,
+        "Integration": 0.10
+      },
+      "lock_threshold": 70,
+      "aura_color": "#2D7D7D",
+      "sky_shift_color": "#B2EBF2",
+      "world_effects_on_lock": ["hidden_layer_reveal"],
+      "special_abilities": [
+        "world_hidden_layers_visible",
+        "old_messages_discoverable",
+        "forgotten_paths_revealed",
+        "architect_fragments_accessible"
+      ],
+      "statements": [
+        "You are the person who goes further. Not out of restlessness — out of genuine curiosity about what is true. You have been finding things here that others missed because they stopped looking. Your purpose is the search itself: rigorous, honest, and unfinished.",
+        "You do not settle for the first answer. This has probably frustrated people in your life. In this world, it has revealed things no one else found. Your purpose is to keep asking the next question, even when the last one still hasn't been answered.",
+        "You have been moving through this world like someone who suspects there is more to it than what's visible. You were right. There is. And you're one of the few people equipped to find it — not because you're special, but because you refuse to be satisfied with the surface."
+      ]
+    },
+    {
+      "id": "CONNECTOR",
+      "display_name": "The Connector",
+      "archetype": "The Living Bridge",
+      "axis_weights": {
+        "Connection": 0.45,
+        "Reflection": 0.10,
+        "Expansion": 0.10,
+        "Integration": 0.35
+      },
+      "lock_threshold": 70,
+      "aura_color": "#AD1457",
+      "sky_shift_color": "#F8BBD9",
+      "world_effects_on_lock": ["relationship_web_visible"],
+      "special_abilities": [
+        "carry_emotional_states_between_npcs",
+        "resolve_conflicts_others_cannot",
+        "sable_treats_player_as_equal"
+      ],
+      "statements": [
+        "You are the reason several relationships in this world that should have stayed broken did not. You carry things between people — not as a messenger, but as someone who understands that connection does not happen on its own. It is made. By people like you.",
+        "You see the spaces between people and you cannot help filling them. Not with yourself — with the right words, the right introductions, the right timing. Your purpose is the web you weave, and you have been weaving it since you arrived, often without realizing it.",
+        "You are the person who makes others feel less alone. Not by solving their problems — by making it clear that someone noticed them in the first place. That act of noticing, repeated consistently and quietly, is your purpose. It is not small."
+      ]
+    }
+  ],
+  "reveal_logic": {
+    "description": "To generate a purpose statement: normalize all 4 axis scores to 0-100. Apply role axis_weights. Highest weighted score determines the role. Select statement index based on: (interaction_count % 3) to give variety.",
+    "statement_personalization": {
+      "behavior_pattern_slot": "DYNAMIC_BEHAVIOR_PATTERN",
+      "source": "behavior_log_top_pattern",
+      "fallback": "stayed present when others moved on"
+    },
+    "reveal_npc": {
+      "logic": "highest_trust_between_sable_kael",
+      "fallback": "kael"
+    }
+  }
+}

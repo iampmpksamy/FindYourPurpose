@@ -1,0 +1,62 @@
+// ─────────────────────────────────────────────────────────────────────────────
+// client/managers/InputManager.js
+// Keyboard and mouse input — queried each frame by the game loop.
+// Uses a Set for keys so multiple simultaneous presses work cleanly.
+// ─────────────────────────────────────────────────────────────────────────────
+
+export class InputManager {
+  constructor() {
+    this._keys      = new Set();
+    this._interact  = false; // Consumed once per E press
+    this.mouseX     = window.innerWidth  / 2;
+    this.mouseY     = window.innerHeight / 2;
+
+    window.addEventListener('keydown',   e => this._onKeyDown(e));
+    window.addEventListener('keyup',     e => this._keys.delete(e.code));
+    window.addEventListener('mousemove', e => {
+      this.mouseX = e.clientX;
+      this.mouseY = e.clientY;
+    });
+  }
+
+  _onKeyDown(e) {
+    this._keys.add(e.code);
+
+    if (e.code === 'KeyE') {
+      this._interact = true;
+    }
+
+    if (e.code === 'Escape') {
+      document.dispatchEvent(new CustomEvent('game:dismiss'));
+    }
+
+    if (e.code === 'Space' || e.code.startsWith('Arrow')) {
+      e.preventDefault();
+    }
+  }
+
+  /**
+   * Returns a normalized {x, y} movement vector.
+   * y: negative = forward (W / ↑), positive = backward (S / ↓)
+   * x: negative = left (A / ←), positive = right (D / →)
+   */
+  getMovementDirection() {
+    let x = 0, y = 0;
+    if (this._keys.has('KeyW') || this._keys.has('ArrowUp'))    y -= 1;
+    if (this._keys.has('KeyS') || this._keys.has('ArrowDown'))  y += 1;
+    if (this._keys.has('KeyA') || this._keys.has('ArrowLeft'))  x -= 1;
+    if (this._keys.has('KeyD') || this._keys.has('ArrowRight')) x += 1;
+    // Normalize diagonal so player doesn't run faster on diagonals
+    if (x !== 0 && y !== 0) { x *= 0.7071; y *= 0.7071; }
+    return { x, y };
+  }
+
+  /**
+   * Returns true if E was pressed since last call — consumes the press.
+   */
+  consumeInteract() {
+    const v   = this._interact;
+    this._interact = false;
+    return v;
+  }
+}

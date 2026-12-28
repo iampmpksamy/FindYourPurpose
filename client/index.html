@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Find Your Purpose</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;1,400;1,500&family=Inter:wght@300;400&display=swap" rel="stylesheet" />
+  <style>
+    /* ── Reset ─────────────────────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 100%; height: 100%; overflow: hidden; }
+
+    body {
+      background: #04030c;
+      cursor: none;
+      font-family: 'EB Garamond', Georgia, serif;
+    }
+
+    /* ── Canvas ─────────────────────────────────────────────────────────────── */
+    #game-canvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+      position: fixed;
+      inset: 0;
+    }
+
+    /* ── Custom cursor ───────────────────────────────────────────────────────── */
+    #cursor {
+      position: fixed;
+      width: 8px;
+      height: 8px;
+      border: 1px solid rgba(255, 248, 235, 0.55);
+      border-radius: 50%;
+      pointer-events: none;
+      transform: translate(-50%, -50%);
+      z-index: 9999;
+      transition: width 0.15s ease, height 0.15s ease, border-color 0.15s ease;
+    }
+    #cursor.near-npc {
+      width: 18px;
+      height: 18px;
+      border-color: rgba(255, 210, 160, 0.7);
+    }
+
+    /* ── UI Root ─────────────────────────────────────────────────────────────── */
+    #ui-root {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 100;
+    }
+
+    /* ── Loading Screen ──────────────────────────────────────────────────────── */
+    #loading-screen {
+      position: fixed;
+      inset: 0;
+      background: #04030c;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      z-index: 1000;
+      transition: opacity 1.8s ease;
+    }
+    #loading-screen.fading { opacity: 0; pointer-events: none; }
+
+    #loading-title {
+      font-family: 'EB Garamond', Georgia, serif;
+      font-size: 1.6rem;
+      font-weight: 400;
+      letter-spacing: 0.18em;
+      color: rgba(255, 248, 235, 0.82);
+    }
+    #loading-subtitle {
+      font-family: 'Inter', sans-serif;
+      font-size: 0.6rem;
+      letter-spacing: 0.32em;
+      text-transform: uppercase;
+      color: rgba(255, 248, 235, 0.28);
+    }
+    #loading-author {
+      font-family: 'EB Garamond', Georgia, serif;
+      font-size: 0.75rem;
+      letter-spacing: 0.12em;
+      color: rgba(255, 248, 235, 0.18);
+      margin-top: 6px;
+      font-style: italic;
+    }
+
+    /* ── Atmosphere Overlay ──────────────────────────────────────────────────── */
+    /* CSS color tint layer — blends with the 3D canvas for emotional states    */
+    #atmosphere-overlay {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: transparent;
+      mix-blend-mode: multiply;
+      transition: background 9s ease;
+    }
+
+    /* ── Dialogue System ─────────────────────────────────────────────────────── */
+    /*
+     * Appears at bottom-center. No border, no box.
+     * Blends out of the ground like fog lifting.
+     * Speaker name: tiny all-caps in NPC's aura color.
+     * Text: slow typewriter, serif, warm white.
+     * Choices: plain text lines, arrow prefix, hover reveals.
+     */
+    #dialogue-container {
+      position: absolute;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%) translateY(0);
+      width: min(700px, 88vw);
+      padding: 32px 44px 44px;
+      /* Gradient mask: world bleeds through at top */
+      background: linear-gradient(
+        to top,
+        rgba(4, 3, 12, 0.94) 0%,
+        rgba(4, 3, 12, 0.72) 55%,
+        rgba(4, 3, 12, 0.00) 100%
+      );
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.7s ease, transform 0.7s ease;
+    }
+    #dialogue-container.visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    #dialogue-container.hidden {
+      opacity: 0;
+      transform: translateX(-50%) translateY(16px);
+      pointer-events: none;
+    }
+
+    #dialogue-speaker {
+      font-family: 'Inter', sans-serif;
+      font-size: 0.62rem;
+      font-weight: 400;
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+      color: rgba(255, 210, 160, 0.6); /* overridden per NPC in JS */
+      margin-bottom: 12px;
+    }
+
+    #dialogue-text {
+      font-family: 'EB Garamond', Georgia, serif;
+      font-size: 1.08rem;
+      line-height: 1.82;
+      color: rgba(255, 248, 235, 0.9);
+      min-height: 3.8em;
+      letter-spacing: 0.01em;
+    }
+
+    #dialogue-preamble {
+      font-family: 'EB Garamond', Georgia, serif;
+      font-size: 0.88rem;
+      font-style: italic;
+      line-height: 1.7;
+      color: rgba(255, 248, 235, 0.5);
+      margin-bottom: 10px;
+    }
+
+    #dialogue-choices {
+      margin-top: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .dialogue-choice {
+      font-family: 'Inter', sans-serif;
+      font-size: 0.83rem;
+      font-weight: 300;
+      letter-spacing: 0.02em;
+      color: rgba(200, 185, 158, 0.55);
+      cursor: pointer;
+      padding: 3px 0;
+      background: none;
+      border: none;
+      text-align: left;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      opacity: 0;
+      transform: translateX(-10px);
+      transition: color 0.25s ease, opacity 0.4s ease, transform 0.4s ease;
+    }
+    .dialogue-choice.ready {
+      opacity: 1;
+      transform: none;
+    }
+    .dialogue-choice::before {
+      content: '›';
+      color: rgba(200, 185, 158, 0.2);
+      font-size: 1rem;
+      transition: color 0.2s ease, transform 0.2s ease;
+      display: inline-block;
+      min-width: 12px;
+    }
+    .dialogue-choice:hover { color: rgba(255, 248, 235, 0.92); }
+    .dialogue-choice:hover::before {
+      color: rgba(255, 210, 160, 0.8);
+      transform: translateX(3px);
+    }
+
+    #dialogue-dismiss-hint {
+      font-family: 'Inter', sans-serif;
+      font-size: 0.55rem;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: rgba(255, 248, 235, 0.14);
+      margin-top: 16px;
+      text-align: right;
+    }
+
+    /* ── Inner Voice Overlay ─────────────────────────────────────────────────── */
+    /*
+     * Takes over the screen completely — intentional.
+     * The Inner Voice cannot be skipped. It must be witnessed.
+     * Text fades in slowly after the world dims to near-black.
+     * Auto-dismisses after reading time.
+     */
+    #inner-voice-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(2, 1, 8, 0);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.6s ease, background 1.4s ease;
+    }
+    #inner-voice-overlay.dimming {
+      background: rgba(2, 1, 8, 0.9);
+      pointer-events: auto;
+    }
+    #inner-voice-overlay.visible {
+      opacity: 1;
+    }
+
+    #inner-voice-text {
+      max-width: 580px;
+      font-family: 'EB Garamond', Georgia, serif;
+      font-size: 1.14rem;
+      font-style: italic;
+      line-height: 2.05;
+      letter-spacing: 0.015em;
+      text-align: center;
+      padding: 0 48px;
+      color: rgba(255, 248, 235, 0);
+      transition: color 1.4s ease;
+    }
+    #inner-voice-text.revealed {
+      color: rgba(255, 248, 235, 0.86);
+    }
+
+    /* Small ornament above inner voice text */
+    #inner-voice-text::before {
+      content: '— ';
+      opacity: 0.3;
+    }
+    #inner-voice-text::after {
+      content: ' —';
+      opacity: 0.3;
+    }
+
+    /* ── Interaction Indicator ───────────────────────────────────────────────── */
+    /*
+     * Appears above NPCs in world-space (JS projects to screen).
+     * Not a tooltip — just a key hint. Keep it small.
+     */
+    #interaction-indicator {
+      position: absolute;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      transform: translate(-50%, -100%);
+      opacity: 0;
+      transition: opacity 0.35s ease;
+    }
+    #interaction-indicator.visible { opacity: 1; }
+
+    .key-box {
+      width: 26px;
+      height: 26px;
+      border: 1px solid rgba(255, 248, 235, 0.3);
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Inter', sans-serif;
+      font-size: 0.72rem;
+      font-weight: 400;
+      color: rgba(255, 248, 235, 0.55);
+      animation: key-breathe 2.2s ease-in-out infinite;
+    }
+
+    .interact-hint {
+      font-family: 'Inter', sans-serif;
+      font-size: 0.58rem;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: rgba(255, 248, 235, 0.3);
+    }
+
+    @keyframes key-breathe {
+      0%, 100% {
+        border-color: rgba(255, 248, 235, 0.3);
+        box-shadow: none;
+      }
+      50% {
+        border-color: rgba(255, 248, 235, 0.6);
+        box-shadow: 0 0 10px rgba(255, 248, 235, 0.08);
+      }
+    }
+
+    /* ── Purpose Reveal ──────────────────────────────────────────────────────── */
+    /*
+     * A ceremony, not a UI element.
+     * Sequence: world fades black → archetype label fades → role name emerges
+     * → aura blooms behind name → statement appears → world slowly returns.
+     */
+    #purpose-reveal {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+      background: rgba(2, 1, 8, 0);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.6s ease;
+    }
+    #purpose-reveal.visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    #purpose-reveal.blackout {
+      background: rgba(2, 1, 8, 0.98);
+    }
+
+    #purpose-archetype-label {
+      font-family: 'Inter', sans-serif;
+      font-size: 0.62rem;
+      font-weight: 300;
+      letter-spacing: 0.3em;
+      text-transform: uppercase;
+      color: rgba(255, 200, 120, 0);
+      transition: color 1.8s ease;
+    }
+    #purpose-archetype-label.shown { color: rgba(255, 200, 120, 0.65); }
+
+    #purpose-role-name {
+      font-family: 'EB Garamond', Georgia, serif;
+      font-size: 3rem;
+      font-weight: 400;
+      letter-spacing: 0.1em;
+      color: rgba(255, 248, 235, 0);
+      text-align: center;
+      transition: color 2.2s ease;
+      position: relative;
+      z-index: 2;
+    }
+    #purpose-role-name.shown { color: rgba(255, 248, 235, 0.94); }
+
+    #purpose-aura-bloom {
+      position: absolute;
+      width: 280px;
+      height: 280px;
+      border-radius: 50%;
+      background: transparent;
+      box-shadow: 0 0 0 transparent;
+      transition: background 3.5s ease, box-shadow 3.5s ease;
+      z-index: 1;
+    }
+    #purpose-aura-bloom.blooming {
+      /* Color set dynamically by JS */
+    }
+
+    #purpose-statement {
+      max-width: 500px;
+      font-family: 'EB Garamond', Georgia, serif;
+      font-size: 0.97rem;
+      font-style: italic;
+      line-height: 2.0;
+      letter-spacing: 0.01em;
+      text-align: center;
+      color: rgba(255, 248, 235, 0);
+      transition: color 2.2s ease;
+      padding: 0 48px;
+    }
+    #purpose-statement.shown { color: rgba(255, 248, 235, 0.7); }
+
+    #purpose-continue-hint {
+      font-family: 'Inter', sans-serif;
+      font-size: 0.55rem;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: rgba(255, 248, 235, 0);
+      margin-top: 20px;
+      transition: color 1.5s ease;
+    }
+    #purpose-continue-hint.shown { color: rgba(255, 248, 235, 0.2); }
+
+    /* ── Player Identity ─────────────────────────────────────────────────────── */
+    /*
+     * Barely visible. Just enough to remind you who you are.
+     * Brightens slightly if another player is nearby.
+     */
+    #player-identity {
+      position: absolute;
+      top: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      pointer-events: none;
+    }
+
+    #player-name-display {
+      font-family: 'Inter', sans-serif;
+      font-size: 0.6rem;
+      font-weight: 300;
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+      color: rgba(255, 248, 235, 0.18);
+      transition: color 1s ease;
+    }
+    #player-name-display.nearby { color: rgba(255, 248, 235, 0.42); }
+
+    #player-role-badge {
+      font-family: 'Inter', sans-serif;
+      font-size: 0.52rem;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: rgba(255, 200, 120, 0);
+      transition: color 1.5s ease;
+    }
+    #player-role-badge.revealed { color: rgba(255, 200, 120, 0.5); }
+
+    /* ── NPC World Labels ────────────────────────────────────────────────────── */
+    .npc-world-label {
+      position: absolute;
+      font-family: 'Inter', sans-serif;
+      font-size: 0.58rem;
+      font-weight: 300;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: rgba(255, 248, 235, 0.25);
+      pointer-events: none;
+      transform: translate(-50%, 0);
+      white-space: nowrap;
+      transition: opacity 0.5s ease, color 0.5s ease;
+    }
+    .npc-world-label.nearby {
+      color: rgba(255, 248, 235, 0.5);
+    }
+    .npc-world-label.hidden { opacity: 0; }
+
+    /* ── Notification Tray ───────────────────────────────────────────────────── */
+    /* Subtle top-right log: player joined / left / emote received              */
+    #notification-tray {
+      position: absolute;
+      top: 24px;
+      right: 28px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 6px;
+      pointer-events: none;
+    }
+
+    .notification-item {
+      font-family: 'Inter', sans-serif;
+      font-size: 0.6rem;
+      letter-spacing: 0.12em;
+      color: rgba(255, 248, 235, 0.25);
+      animation: notif-fade 5s ease forwards;
+    }
+
+    @keyframes notif-fade {
+      0%   { opacity: 0; transform: translateX(8px); }
+      10%  { opacity: 1; transform: none; }
+      75%  { opacity: 1; }
+      100% { opacity: 0; }
+    }
+
+    /* ── Name Entry Modal ────────────────────────────────────────────────────── */
+    #name-entry {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 1, 8, 0.92);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 500;
+      transition: opacity 0.8s ease;
+    }
+    #name-entry.hidden { opacity: 0; pointer-events: none; }
+
+    #name-entry-inner {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 28px;
+      max-width: 380px;
+      text-align: center;
+    }
+
+    #name-entry-prompt {
+      font-family: 'EB Garamond', Georgia, serif;
+      font-size: 1.2rem;
+      font-weight: 400;
+      font-style: italic;
+      letter-spacing: 0.04em;
+      color: rgba(255, 248, 235, 0.8);
+      line-height: 1.7;
+    }
+
+    #name-input {
+      background: none;
+      border: none;
+      border-bottom: 1px solid rgba(255, 248, 235, 0.25);
+      color: rgba(255, 248, 235, 0.85);
+      font-family: 'EB Garamond', Georgia, serif;
+      font-size: 1.1rem;
+      letter-spacing: 0.12em;
+      text-align: center;
+      padding: 8px 4px;
+      width: 220px;
+      outline: none;
+      transition: border-color 0.3s ease;
+    }
+    #name-input::placeholder {
+      color: rgba(255, 248, 235, 0.2);
+      font-style: italic;
+    }
+    #name-input:focus { border-color: rgba(255, 248, 235, 0.55); }
+
+    #name-submit {
+      background: none;
+      border: 1px solid rgba(255, 248, 235, 0.2);
+      color: rgba(255, 248, 235, 0.5);
+      font-family: 'Inter', sans-serif;
+      font-size: 0.65rem;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      padding: 10px 28px;
+      cursor: pointer;
+      transition: border-color 0.25s ease, color 0.25s ease;
+    }
+    #name-submit:hover {
+      border-color: rgba(255, 248, 235, 0.5);
+      color: rgba(255, 248, 235, 0.85);
+    }
+
+    /* ── Utility ─────────────────────────────────────────────────────────────── */
+    .visually-hidden {
+      position: absolute;
+      width: 1px; height: 1px;
+      overflow: hidden;
+      clip: rect(0,0,0,0);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 3D Canvas -->
+  <canvas id="game-canvas" aria-hidden="true"></canvas>
+
+  <!-- Custom cursor -->
+  <div id="cursor" aria-hidden="true"></div>
+
+  <!-- ── Loading Screen ──────────────────────────────────────────────────── -->
+  <div id="loading-screen" role="status" aria-label="Loading">
+    <div id="loading-title">Find Your Purpose</div>
+    <div id="loading-subtitle">a world is being made for you</div>
+    <div id="loading-author">Created by Maalig Parthipan</div>
+  </div>
+
+  <!-- ── Name Entry ──────────────────────────────────────────────────────── -->
+  <div id="name-entry" role="dialog" aria-label="Enter your name">
+    <div id="name-entry-inner">
+      <div id="name-entry-prompt">
+        Before you step in —<br/>what shall we call you?
+      </div>
+      <input
+        id="name-input"
+        type="text"
+        maxlength="24"
+        placeholder="your name"
+        autocomplete="off"
+        spellcheck="false"
+      />
+      <button id="name-submit">Enter the World</button>
+    </div>
+  </div>
+
+  <!-- ── UI Root (all overlays) ────────────────────────────────────────────── -->
+  <div id="ui-root" aria-live="polite">
+
+    <!-- Atmosphere color tint -->
+    <div id="atmosphere-overlay" aria-hidden="true"></div>
+
+    <!-- Dialogue System -->
+    <div id="dialogue-container" class="hidden" role="dialog" aria-label="Dialogue">
+      <div id="dialogue-speaker" aria-hidden="true"></div>
+      <div id="dialogue-preamble"></div>
+      <div id="dialogue-text" aria-live="polite"></div>
+      <div id="dialogue-choices" role="group" aria-label="Response choices"></div>
+      <div id="dialogue-dismiss-hint">esc to walk away</div>
+    </div>
+
+    <!-- Inner Voice Overlay -->
+    <div id="inner-voice-overlay" role="region" aria-label="Inner voice">
+      <div id="inner-voice-text"></div>
+    </div>
+
+    <!-- Interaction Indicator (world-space anchor) -->
+    <div id="interaction-indicator" aria-hidden="true">
+      <div class="key-box">E</div>
+      <div class="interact-hint">approach</div>
+    </div>
+
+    <!-- Purpose Reveal -->
+    <div id="purpose-reveal" role="region" aria-label="Purpose revealed">
+      <div id="purpose-archetype-label"></div>
+      <div id="purpose-aura-bloom" aria-hidden="true"></div>
+      <div id="purpose-role-name"></div>
+      <div id="purpose-statement"></div>
+      <div id="purpose-continue-hint">press any key to carry this with you</div>
+    </div>
+
+    <!-- Player Identity -->
+    <div id="player-identity" aria-hidden="true">
+      <span id="player-name-display"></span>
+      <span id="player-role-badge"></span>
+    </div>
+
+    <!-- Notification Tray -->
+    <div id="notification-tray" aria-live="polite" aria-label="World events"></div>
+
+  </div>
+
+  <!-- Socket.io (served by Node.js server) -->
+  <script src="/socket.io/socket.io.js"></script>
+
+  <!-- Three.js import map -->
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://unpkg.com/three@0.162.0/build/three.module.js",
+      "three/addons/": "https://unpkg.com/three@0.162.0/examples/jsm/"
+    }
+  }
+  </script>
+
+  <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+  
+  <!-- Game entry point -->
+  <script type="module" src="./main.js"></script>
+
+</body>
+</html>

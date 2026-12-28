@@ -1,0 +1,175 @@
+// ─────────────────────────────────────────────────────────────────────────────
+// client/managers/SocketEventManager.js
+// Bridges Socket.io server events to UIManager, AtmosphereSystem,
+// and WorldEffectSystem. Also handles all client → server emits.
+// ─────────────────────────────────────────────────────────────────────────────
+
+import { CLIENT_EVENTS, SERVER_EVENTS } from '../constants.js';
+
+export class SocketEventManager {
+  /**
+   * @param {UIManager}          uiManager
+   * @param {AtmosphereSystem}   atmosphereSystem
+   * @param {WorldEffectSystem}  worldEffectSystem
+   */
+  constructor(uiManager, atmosphereSystem, worldEffectSystem) {
+    this._ui          = uiManager;
+    this._atm         = atmosphereSystem;
+    this._effects     = worldEffectSystem;
+    this._socket      = null;
+    this._playerName  = 'Stranger';
+
+    // Movement throttle
+    this._lastMoveAt  = 0;
+    this._MOVE_RATE   = 50; // ms between move emits
+  }
+
+  // ── Connection ────────────────────────────────────────────────────────────
+
+  connect(playerName) {
+    this._playerName = playerName || 'Stranger';
+
+    // Socket.io global loaded via <script src="/socket.io/socket.io.js">
+    this._socket = io("https://developer.6dainas.cloud/proxy/4000", {
+  transports: ['websocket']
+});
+
+    this._socket.on('connect', () => {
+      console.log('[Socket] Connected:', this._socket.id);
+      // Send name on first connect (server stores via session)
+      this._socket.emit('player:setName', { name: this._playerName });
+    });
+
+    // Listen for dialogue dismiss events from DialogueUI
+    document.addEventListener('game:dialogueDismissed', (e) => {
+      if (e.detail?.npcId) this.emitDialogueDismiss(e.detail.npcId);
+    });
+
+    this._socket.on('connect_error', (err) => {
+      console.warn('[Socket] Connection error:', err.message);
+    });
+
+    this._bindServerEvents();
+  }
+
+  // ── Server → Client bindings ─────────────────────────────────────────────
+
+  _bindServerEvents() {
+    const s = this._socket;
+
+    // ── Dialogue ─────────────────────────────────────────────────────────────
+    s.on(SERVER_EVENTS.NPC_DIALOGUE, (data) => {
+      this._ui.showDialogue(data, (choiceId) => {
+        this.emitDialogueChoice(data.npcId, data.dialogueId, choiceId);
+      });
+    });
+
+    // ── Inner Voice ───────────────────────────────────────────────────────────
+    s.on(SERVER_EVENTS.INNER_VOICE_FIRE, (data) => {
+      this._ui.showInnerVoice(data.text);
+    });
+
+    // ── Atmosphere ────────────────────────────────────────────────────────────
+    s.on(SERVER_EVENTS.ATMOSPHERE_UPDATE, (data) => {
+      this._atm.apply(data);
+    });
+
+    // ── World Effect ──────────────────────────────────────────────────────────
+    s.on(SERVER_EVENTS.WORLD_EFFECT, (data) => {
+      this._effects.apply(data.effectId, data.position);
+    });
+
+    // ── Purpose Reveal ────────────────────────────────────────────────────────
+    s.on(SERVER_EVENTS.PURPOSE_REVEAL, (data) => {
+      this._ui.showPurposeReveal(data);
+      // Set player aura in Three.js scene
+      window.__game?.revealPlayerAura?.(data.auraColor);
+      // Update identity badge
+      const badge = document.getElementById('player-role-badge');
+      if (badge) {
+        badge.textContent = data.display?.toUpperCase() || '';
+        badge.classList.add('revealed');
+      }
+    });
+
+    // ── NPC state change ─────────────────────────────────────────────────────
+    s.on(SERVER_EVENTS.NPC_STATE_CHANGE, (data) => {
+      this._ui.onNPCStateChange(data.npcId, data.newState);
+      // Pulse glow on the NPC mesh
+      this._effects.pulseNPCGlow(data.npcId, data.newState);
+    });
+
+    // ── Remote players ────────────────────────────────────────────────────────
+    s.on(SERVER_EVENTS.PLAYER_JOINED, (data) => {
+      window.__game?.spawnRemotePlayer?.(data.playerId, data.position || { x: 0, y: 0, z: 0 });
+    });
+
+    s.on(SERVER_EVENTS.PLAYER_LEFT, (data) => {
+      window.__game?.despawnRemotePlayer?.(data.playerId);
+    });
+
+    s.on(SERVER_EVENTS.PLAYER_MOVED, (data) => {
+      window.__game?.moveRemotePlayer?.(data.playerId, data.position);
+    });
+
+    s.on(SERVER_EVENTS.PLAYER_ROLE_SET, (data) => {
+      window.__game?.setRemotePlayerRole?.(data.playerId, data.auraColor);
+    });
+
+    // ── World notes ───────────────────────────────────────────────────────────
+    s.on(SERVER_EVENTS.NOTE_PLACED, (data) => {
+      window.__game?.placeWorldNote?.(data.noteId, data.worldPos, data.text, data.expiresAt);
+    });
+
+    // ── Emotes ────────────────────────────────────────────────────────────────
+    s.on(SERVER_EVENTS.EMOTE_RECEIVED, (data) => {
+      window.__game?.addNotification?.(`${data.fromPlayerId.slice(0,6)}… ${data.emote}`);
+    });
+
+    // ── NPC seek (NPC walks toward player) ────────────────────────────────────
+    s.on(SERVER_EVENTS.NPC_SEEK, (data) => {
+      this._effects.animateNPCSeek(data.npcId);
+    });
+  }
+
+  // ── Client → Server emits ─────────────────────────────────────────────────
+
+  emitMove(position) {
+    const now = Date.now();
+    if (!this._socket || now - this._lastMoveAt < this._MOVE_RATE) return;
+    this._lastMoveAt = now;
+    this._socket.emit(CLIENT_EVENTS.PLAYER_MOVE, position);
+  }
+
+  emitInteract(npcId) {
+    this._socket?.emit(CLIENT_EVENTS.PLAYER_INTERACT, { npcId });
+  }
+
+  emitStill() {
+    this._socket?.emit(CLIENT_EVENTS.PLAYER_STILL, { duration_ms: 30000 });
+  }
+
+  emitPath(pathName) {
+    this._socket?.emit(CLIENT_EVENTS.PLAYER_PATH, { pathName });
+  }
+
+  emitReachLocation(locationId) {
+    this._socket?.emit(CLIENT_EVENTS.REACH_LOCATION, { location_id: locationId });
+  }
+
+  emitDialogueChoice(npcId, dialogueId, choiceId) {
+    this._socket?.emit(CLIENT_EVENTS.DIALOGUE_CHOICE, { npcId, dialogueId, choiceId });
+  }
+
+  emitDialogueDismiss(npcId) {
+    this._socket?.emit(CLIENT_EVENTS.DIALOGUE_DISMISS, { npcId });
+  }
+
+  emitEmote(emoteType, targetSocketId) {
+    this._socket?.emit(CLIENT_EVENTS.PROXIMITY_EMOTE, { emote: emoteType, targetSocketId });
+  }
+
+  emitNearPlayer(targetPlayerId) {
+    this._socket?.emit(CLIENT_EVENTS.NEAR_PLAYER, { targetPlayerId });
+  }
+}
