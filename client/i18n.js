@@ -93,6 +93,22 @@ const TEXT = {
     'hint.pick': 'pick up',
     'hint.look': 'look closely',
     'hint.place': 'leave the letter',
+    'how.move.keys.touch': 'Left thumb, anywhere on the left side',
+    'how.run.keys.touch': 'Push the stick further',
+    'how.look.keys.touch': 'Drag on the right side',
+    'how.zoom.keys.touch': 'Pinch on the right side',
+    'how.talk.keys.touch': 'The round button',
+    'how.answer.keys.touch': 'Tap it',
+    'how.leave.keys.touch': 'The words at the bottom, or the menu button',
+    'how.emote.keys.touch': 'The button at the top right',
+    'how.note.keys.touch': 'The button at the top right',
+    'intro.skip.touch': 'tap to continue',
+    'hint.start.touch': 'left thumb to walk · right thumb to look',
+    'hint.dismiss.touch': 'walk away',
+    'hint.close': 'close (esc)',
+    'hint.close.touch': 'close',
+    'hint.purpose.touch': 'tap to carry this with you',
+    'emote.open': 'Gestures · Notes',
     'npc.mira': 'Mira', 'npc.dorian': 'Dorian', 'npc.sable': 'Sable', 'npc.herald': 'The Herald', 'npc.kael': 'Kael', 'npc.pip': 'Pip', 'npc.nila': 'Nila',
     'role.GUIDE': 'The Guide', 'role.BUILDER': 'The Builder', 'role.SEEKER': 'The Seeker', 'role.CONNECTOR': 'The Connector',
   },
@@ -180,13 +196,31 @@ const TEXT = {
     'hint.pick': 'எடு',
     'hint.look': 'உற்றுப் பார்',
     'hint.place': 'கடிதத்தை வை',
+    'how.move.keys.touch': 'இடது கட்டைவிரல், திரையின் இடப்பக்கம் எங்கும்',
+    'how.run.keys.touch': 'இன்னும் தூரம் தள்ளவும்',
+    'how.look.keys.touch': 'வலப்பக்கம் இழுக்கவும்',
+    'how.zoom.keys.touch': 'வலப்பக்கம் இரு விரல்களால்',
+    'how.talk.keys.touch': 'வட்டப் பொத்தான்',
+    'how.answer.keys.touch': 'பதிலைத் தொடவும்',
+    'how.leave.keys.touch': 'கீழே உள்ள சொற்கள், அல்லது பட்டிப் பொத்தான்',
+    'how.emote.keys.touch': 'மேல் வலப்பக்கப் பொத்தான்',
+    'how.note.keys.touch': 'மேல் வலப்பக்கப் பொத்தான்',
+    'intro.skip.touch': 'தொடரத் தொடவும்',
+    'hint.start.touch': 'நடக்க இடது கட்டைவிரல் · பார்க்க வலது கட்டைவிரல்',
+    'hint.dismiss.touch': 'விலகிச் செல்',
+    'hint.close': 'மூடு (Esc)',
+    'hint.close.touch': 'மூடு',
+    'hint.purpose.touch': 'இதை உங்களோடு எடுத்துச் செல்லத் தொடவும்',
+    'emote.open': 'சைகை · குறிப்பு',
     'npc.mira': 'மீரா', 'npc.dorian': 'டோரியன்', 'npc.sable': 'சேபிள்', 'npc.herald': 'ஹெரால்ட்', 'npc.kael': 'கேல்', 'npc.pip': 'பிப்', 'npc.nila': 'நிலா',
     'role.GUIDE': 'வழிகாட்டி', 'role.BUILDER': 'படைப்பாளர்', 'role.SEEKER': 'தேடுபவர்', 'role.CONNECTOR': 'இணைப்பாளர்',
   },
 };
 
 export function t(key, values = {}) {
-  const text = TEXT[getSetting('language')][key] ?? TEXT.en[key] ?? key;
+  // On a touch screen, "key.touch" is used where it exists
+  const words = TEXT[getSetting('language')];
+  const text = (document.body.classList.contains('touch') && words[`${key}.touch`]) || words[key] || TEXT.en[key] || key;
   return text.replace(/\{(\w+)\}/g, (_, name) => values[name] ?? '');
 }
 

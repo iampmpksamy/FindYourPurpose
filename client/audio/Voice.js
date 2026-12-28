@@ -77,6 +77,14 @@ export class Voice {
     setTimeout(done, 4000 + spoken.length * 160);
   }
 
+  /** Phones only let a page speak after it has spoken once during a tap */
+  unlock() {
+    if (!synth || !getSetting('voice')) return;
+    const u = new SpeechSynthesisUtterance(' ');
+    u.volume = 0;
+    synth.speak(u);
+  }
+
   stop() {
     if (!synth || !this._current) return;
     this._current = null;

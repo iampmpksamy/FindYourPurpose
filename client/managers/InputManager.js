@@ -1,6 +1,6 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // client/managers/InputManager.js
-// Keyboard and mouse input — queried each frame by the game loop.
+// Keyboard, mouse and thumb-stick input — queried each frame by the game loop.
 // Uses a Set for keys so multiple simultaneous presses work cleanly.
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -15,11 +15,14 @@ export class InputManager {
 
     window.addEventListener('keydown',   e => this._onKeyDown(e));
     window.addEventListener('keyup',     e => this._keys.delete(e.code));
-    window.addEventListener('pointerdown', e => { this._dragging = e.target.id === 'game-canvas'; });
+    this._stick     = { x: 0, y: 0, run: false }; // set by TouchControls
+
+    window.addEventListener('pointerdown', e => { this._dragging = e.pointerType !== 'touch' && e.target.id === 'game-canvas'; });
     window.addEventListener('pointerup',   () => { this._dragging = false; });
     window.addEventListener('wheel',       e => { this._look.zoom += e.deltaY; }, { passive: true });
     window.addEventListener('blur',      () => this._keys.clear()); // no key stays stuck
     window.addEventListener('pointermove', e => {
+      if (e.pointerType === 'touch') return; // see TouchControls
       if (e.buttons && this._dragging) {
         this._look.x += e.movementX;
         this._look.y += e.movementY;
@@ -36,8 +39,20 @@ export class InputManager {
     return look;
   }
 
+  addLook(x, y, zoom) {
+    this._look.x += x;
+    this._look.y += y;
+    this._look.zoom += zoom;
+  }
+
+  /** x and y from -1 to 1; a small push is a slow walk */
+  setStick(x, y, run) { this._stick = { x, y, run }; }
+
+  /** The same as pressing E */
+  pressInteract() { this._interact = true; }
+
   isRunning() {
-    return this._keys.has('ShiftLeft') || this._keys.has('ShiftRight');
+    return this._stick.run || this._keys.has('ShiftLeft') || this._keys.has('ShiftRight');
   }
 
   _onKeyDown(e) {
@@ -65,6 +80,7 @@ export class InputManager {
    * x: negative = left (A / ←), positive = right (D / →)
    */
   getMovementDirection() {
+    if (this._stick.x || this._stick.y) return { x: this._stick.x, y: this._stick.y };
     let x = 0, y = 0;
     if (this._keys.has('KeyW') || this._keys.has('ArrowUp'))    y -= 1;
     if (this._keys.has('KeyS') || this._keys.has('ArrowDown'))  y += 1;
