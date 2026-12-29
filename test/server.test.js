@@ -78,6 +78,7 @@ test('a purpose earned just before leaving is shown on return', { timeout: 30_00
   const PlayerSession = require('../server/game/PlayerSession');
   const ProgressStore = require('../server/game/ProgressStore');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fyp-'));
+  const withoutTexts = ({ texts, ...rest }) => { assert.equal(texts.en.statement, 'x'); return rest; };
   const purpose = { role: 'GUIDE', display: 'The Guide', auraColor: '#ffffff', statement: 'x' };
   const store = new ProgressStore(dir);
   const save = (seen) => {
@@ -95,8 +96,8 @@ test('a purpose earned just before leaving is shown on return', { timeout: 30_00
   const unseen = await join(port, save(false)); sockets.push(unseen.socket);
   const seen   = await join(port, save(true));  sockets.push(seen.socket);
   assert.equal(unseen.ready.purpose, null);
-  assert.deepEqual(seen.ready.purpose, purpose); // restored quietly, no second ceremony
-  assert.deepEqual(await once(unseen.socket, 'purpose:reveal'), purpose);
+  assert.deepEqual(withoutTexts(seen.ready.purpose), purpose); // restored quietly, no second ceremony
+  assert.deepEqual(withoutTexts(await once(unseen.socket, 'purpose:reveal')), purpose);
 
   // Only counts as seen once the browser says it is on screen
   const again = async () => { const p = await join(port, unseen.ready.token); sockets.push(p.socket); return p; };
@@ -104,7 +105,7 @@ test('a purpose earned just before leaving is shown on return', { timeout: 30_00
   assert.equal(back.ready.purpose, null);
   back.socket.emit('purpose:seen');
   await new Promise(r => setTimeout(r, 200));
-  assert.deepEqual((await again()).ready.purpose, purpose);
+  assert.deepEqual(withoutTexts((await again()).ready.purpose), purpose);
 });
 
 test("Pip's fall: helping, ignoring, and only once", { timeout: 30_000 }, async (t) => {

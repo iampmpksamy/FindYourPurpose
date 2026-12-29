@@ -7,6 +7,8 @@
 import { CLIENT_EVENTS, SERVER_EVENTS } from '../constants.js';
 import { getSetting, onSettingChange } from '../settings.js';
 import { t } from '../i18n.js';
+import { ConnectionNotice } from '../ui/ConnectionNotice.js';
+import { PurposeCard } from '../ui/PurposeCard.js';
 
 // The token lets the server recognise a returning player. It is a secret, like
 // a password: never log it or show it. Storage can be blocked by the browser;
@@ -34,6 +36,8 @@ export class SocketEventManager {
     this._socket      = null;
     this._playerName  = 'Stranger';
     this._token       = readToken();
+    this._notice      = new ConnectionNotice();
+    this._card        = new PurposeCard();
 
     /** True once the server confirms this player has not lived through Pip's fall yet */
     this.pipCanFall   = false;
@@ -61,6 +65,7 @@ export class SocketEventManager {
 
     this._socket.on('connect', () => {
       console.log('[Socket] Connected:', this._socket.id);
+      this._notice.restored();
       // Send name on first connect (server stores via session)
       this._socket.emit(CLIENT_EVENTS.PLAYER_SET_NAME, { name: this._playerName, language: getSetting('language') });
     });
@@ -69,6 +74,8 @@ export class SocketEventManager {
       window.__game?.clearRemotePlayers?.(); // the server re-sends everyone on reconnect
       if (reason === 'io server disconnect') {
         window.__game?.addNotification?.(t('note.replaced'));
+      } else {
+        this._notice.lost();
       }
     });
 
@@ -85,6 +92,7 @@ export class SocketEventManager {
 
     this._socket.on('connect_error', (err) => {
       console.warn('[Socket] Connection error:', err.message);
+      this._notice.lost();
     });
 
     this._bindServerEvents();
@@ -192,6 +200,7 @@ export class SocketEventManager {
   _applyPurpose(purpose) {
     window.__game?.revealPlayerAura?.(purpose.auraColor);
     this._purpose = purpose;
+    this._card.setPurpose(purpose);
     this._showBadge();
   }
 
@@ -206,7 +215,8 @@ export class SocketEventManager {
 
   emitMove(position) {
     const now = Date.now();
-    if (!this._socket || now - this._lastMoveAt < this._MOVE_RATE) return;
+    // Not while disconnected: every step would be kept and sent at once later
+    if (!this._socket?.connected || now - this._lastMoveAt < this._MOVE_RATE) return;
     this._lastMoveAt = now;
     this._socket.emit(CLIENT_EVENTS.PLAYER_MOVE, position);
   }

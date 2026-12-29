@@ -50,7 +50,9 @@ const io     = new Server(server, {
 app.use(express.static(path.join(__dirname, '../client'), {
   // Always ask whether a file changed. Otherwise a proxy or browser may mix
   // files from before and after an update.
-  setHeaders: (res) => res.setHeader('Cache-Control', 'private, no-cache'),
+  // Library folders carry their version in the name, so those never change.
+  setHeaders: (res, file) => res.setHeader('Cache-Control',
+    file.includes(`${path.sep}vendor${path.sep}`) ? 'public, max-age=31536000, immutable' : 'private, no-cache'),
 }));
 
 // ─── Game state ───────────────────────────────────────────────────────────────
@@ -230,7 +232,7 @@ io.on('connection', (socket) => {
 
   socket.emit(SERVER_EVENTS.SESSION_READY, {
     token,
-    purpose: session.purposeSeen ? session.purposeStatement : null,
+    purpose: session.purposeSeen ? Localizer.purpose(session.purposeStatement, session.language) : null,
     pipFall: session.pipFall,
     nilaInside: session.hasNPCFlag(NPC_IDS.NILA, 'nila_invited'),
   });
