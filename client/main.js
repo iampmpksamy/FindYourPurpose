@@ -38,7 +38,7 @@ import { NPC_VISUALS, NPC_POSITIONS, THRESHOLDS } from './constants.js';
 // ─────────────────────────────────────────────────────────────────────────────
 
 const canvas   = document.getElementById('game-canvas');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+const renderer = startRenderer();
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.shadowMap.enabled = true;
@@ -46,6 +46,26 @@ renderer.shadowMap.type    = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace   = THREE.SRGBColorSpace;
 renderer.toneMapping        = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.0;
+
+/** Without a renderer there is no game: say so instead of loading forever */
+function startRenderer() {
+  try {
+    return new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  } catch (err) {
+    window.showProblem('webgl');
+    throw err;
+  }
+}
+
+// Phones take the graphics away when memory runs low, and often give them back
+let contextTimer;
+canvas.addEventListener('webglcontextlost', () => {
+  contextTimer = setTimeout(() => window.showProblem('stopped'), 3000);
+});
+canvas.addEventListener('webglcontextrestored', () => {
+  clearTimeout(contextTimer);
+  window.hideProblem();
+});
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Scene

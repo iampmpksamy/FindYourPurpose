@@ -4,6 +4,21 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Find Your Purpose</title>
+  <meta name="description" content="A quiet open world, in Tamil and English. After about twenty minutes, it tells you what it saw in you. · உங்களைப் பார்த்து, உங்கள் நோக்கத்தைச் சொல்லும் ஓர் அமைதியான உலகம்." />
+  <meta name="theme-color" content="#04030c" />
+  <!-- What WhatsApp and others show for a link. The addresses must be complete. -->
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Find Your Purpose" />
+  <meta property="og:title" content="Find Your Purpose · உன் நோக்கத்தைக் கண்டுபிடி" />
+  <meta property="og:description" content="உங்களைப் பார்த்து, உங்கள் நோக்கத்தைச் சொல்லும் ஓர் அமைதியான உலகம். A quiet open world that tells you what it saw in you." />
+  <meta property="og:url" content="https://findyourpurpose.pmpksamy.com/" />
+  <meta property="og:image" content="https://findyourpurpose.pmpksamy.com/images/share.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="A traveller in the world of Find Your Purpose" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" href="images/icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="images/icon-180.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;1,400;1,500&family=Inter:wght@300;400&family=Noto+Sans+Tamil:wght@300;400;500&family=Noto+Serif+Tamil:wght@400;500&display=swap" rel="stylesheet" />
   <style>
@@ -703,6 +718,37 @@
     .paper-actions .main { background: #3a2c22; color: #f3e7c6; }
     .paper button:focus-visible { outline: 2px solid #a3301f; outline-offset: 2px; }
 
+    /* ── Purpose card ────────────────────────────────────────────────────────── */
+    #purpose-keep {
+      margin-top: 22px; padding: 11px 24px;
+      background: none; border: 1px solid rgba(255, 217, 168, 0.6); border-radius: 20px;
+      color: #ffd9a8; font: 400 0.9rem/1.4 'Inter', 'Noto Sans Tamil', sans-serif;
+      opacity: 0; visibility: hidden; transition: opacity 1.5s ease;
+    }
+    #purpose-continue-hint.shown + #purpose-keep { opacity: 1; visibility: visible; pointer-events: auto; }
+    #purpose-keep:hover { background: rgba(255, 217, 168, 0.14); }
+    #purpose-card { position: fixed; inset: 0; z-index: 650; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 20px; background: rgba(4, 3, 14, 0.88); }
+    #purpose-card.open { display: flex; }
+    #purpose-card-image { min-height: 0; flex: 0 1 auto; max-width: 100%; max-height: calc(100% - 70px); aspect-ratio: 4 / 5; border-radius: 10px; background: #171129; }
+    .card-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+    .card-actions button { padding: 11px 22px; background: none; border: 1px solid rgba(255, 248, 235, 0.35); border-radius: 20px; color: #fff8eb; font: 400 0.9rem/1.4 'Inter', 'Noto Sans Tamil', sans-serif; }
+    .card-actions .main { background: #ffd9a8; border-color: #ffd9a8; color: #241a2e; }
+    .card-actions button:disabled { opacity: 0.45; }
+    .card-actions button:focus-visible, #purpose-keep:focus-visible { outline: 2px solid #ffd9a8; outline-offset: 3px; }
+
+    /* ── When something is wrong ─────────────────────────────────────────────── */
+    #connection-notice {
+      position: fixed; top: 66px; left: 50%; z-index: 700; transform: translateX(-50%);
+      display: none; width: max-content; max-width: calc(100vw - 40px); padding: 10px 20px;
+      border-radius: 20px; background: #3a1f2b; color: #ffe6d2; text-align: center;
+      font: 400 0.9rem/1.5 'Inter', 'Noto Sans Tamil', sans-serif; pointer-events: none;
+    }
+    #connection-notice.visible { display: block; }
+    #problem { position: fixed; inset: 0; z-index: 10000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 28px; background: #100b20; color: #fff8eb; text-align: center; font: 400 1rem/1.7 'Inter', 'Noto Sans Tamil', sans-serif; cursor: default; }
+    #problem[hidden], #problem p[hidden] { display: none; }
+    #problem p { max-width: 520px; }
+    #problem button { margin-top: 8px; padding: 12px 28px; border: none; border-radius: 22px; background: #ffd9a8; color: #241a2e; font: inherit; cursor: pointer; }
+
     /* ── Readable over a bright world ────────────────────────────────────────── */
     #dialogue-container {
       z-index: 3;
@@ -809,6 +855,35 @@
 </head>
 <body>
 
+  <!-- ── When the game cannot run ────────────────────────────────────────────
+       In both languages and without modules: it must work when nothing else does -->
+  <div id="problem" role="alert" hidden>
+    <p data-problem="webgl" lang="ta" hidden>இந்தச் சாதனத்தில் 3D உலகைத் தொடங்க முடியவில்லை. உலாவியைப் புதுப்பித்துப் பாருங்கள், அல்லது வேறு உலாவியில் திறந்து பாருங்கள்.</p>
+    <p data-problem="webgl" lang="en" hidden>The 3D world could not start on this device. Try updating your browser, or open the link in another one.</p>
+    <p data-problem="load" lang="ta" hidden>விளையாட்டு முழுமையாகத் திறக்கவில்லை. இணைய இணைப்பைச் சரிபார்த்து, மீண்டும் முயலுங்கள்.</p>
+    <p data-problem="load" lang="en" hidden>The game did not load completely. Check your internet connection and try again.</p>
+    <p data-problem="stopped" lang="ta" hidden>3D படம் நின்றுவிட்டது. மீண்டும் திறந்தால் விட்ட இடத்திலிருந்து தொடரலாம்.</p>
+    <p data-problem="stopped" lang="en" hidden>The 3D picture stopped. Open the game again to continue where you were.</p>
+    <button type="button" onclick="location.reload()">மீண்டும் முயல்க · Try again</button>
+  </div>
+  <script>
+    window.showProblem = function (kind) {
+      var box = document.getElementById('problem');
+      if (!box.hidden) return; // the first problem is the cause of the others
+      box.querySelectorAll('[data-problem]').forEach(function (p) { p.hidden = p.dataset.problem !== kind; });
+      box.hidden = false;
+    };
+    window.hideProblem = function () { document.getElementById('problem').hidden = true; };
+    // Until the world exists, any failed script means the game cannot start
+    window.addEventListener('error', function (e) {
+      var ours = e.target.tagName === 'SCRIPT' || (e.filename || '').indexOf(location.origin) === 0;
+      if (!window.__game && ours) showProblem('load');
+    }, true);
+    window.addEventListener('unhandledrejection', function () { if (!window.__game) showProblem('load'); });
+  </script>
+
+  <div id="connection-notice" role="status" data-i18n="connection.lost"></div>
+
   <!-- 3D Canvas -->
   <canvas id="game-canvas" aria-hidden="true"></canvas>
 
@@ -872,6 +947,7 @@
         <label class="setting"><span data-i18n="set.music">Music</span><input id="set-music" type="range" min="0" max="100" /></label>
         <label class="setting"><span data-i18n="set.sound">Nature sounds</span><input id="set-sound" type="range" min="0" max="100" /></label>
         <div class="setting"><span id="set-voice-label" data-i18n="set.voice">Voices</span><button type="button" id="set-voice" class="toggle" aria-describedby="set-voice-label"></button></div>
+        <div class="setting" id="set-purpose" hidden><span data-i18n="card.yours">Your purpose</span><button type="button" id="set-purpose-button" class="toggle" data-i18n="card.open">Open the picture</button></div>
         <p class="player-count"></p>
         <p id="set-no-voice" class="menu-note" data-i18n="set.noVoice" hidden></p>
       </section>
@@ -924,6 +1000,16 @@
     </form>
   </div>
 
+  <!-- ── Purpose card ────────────────────────────────────────────────────── -->
+  <div id="purpose-card" role="dialog" aria-modal="true" data-i18n-label="card.yours" aria-label="Your purpose">
+    <img id="purpose-card-image" alt="" />
+    <div class="card-actions">
+      <button type="button" id="purpose-card-share" class="main" data-i18n="card.share" hidden>Send</button>
+      <button type="button" id="purpose-card-save" class="main" data-i18n="card.save">Save</button>
+      <button type="button" data-card-close data-i18n="menu.back">Back</button>
+    </div>
+  </div>
+
   <!-- ── UI Root (all overlays) ────────────────────────────────────────────── -->
   <div id="ui-root" aria-live="polite">
 
@@ -957,6 +1043,7 @@
       <div id="purpose-role-name"></div>
       <div id="purpose-statement"></div>
       <div id="purpose-continue-hint" data-i18n="hint.purpose">press any key to carry this with you</div>
+      <button type="button" id="purpose-keep" data-i18n="card.keep">Keep this as a picture</button>
     </div>
 
     <!-- Player Identity -->
@@ -974,12 +1061,12 @@
   <!-- Relative on purpose: also works behind a path prefix such as /proxy/4000/ -->
   <script src="socket.io/socket.io.js"></script>
 
-  <!-- Three.js import map -->
+  <!-- Three.js, served from here so the game does not depend on another site -->
   <script type="importmap">
   {
     "imports": {
-      "three": "https://unpkg.com/three@0.162.0/build/three.module.js",
-      "three/addons/": "https://unpkg.com/three@0.162.0/examples/jsm/"
+      "three": "./vendor/three-0.162.0/three.module.min.js",
+      "three/addons/": "./vendor/three-0.162.0/addons/"
     }
   }
   </script>

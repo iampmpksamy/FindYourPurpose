@@ -42,7 +42,16 @@ module.exports = {
     return t ? (t[event] ?? t.default) : english;
   },
 
+  /** In the player's language, plus every language in `texts` for the picture card */
   purpose(statement, lang) {
+    const texts = Object.fromEntries(LANGUAGES.map((l) => {
+      const { display, archetype, statement: words } = this._purposeIn(statement, l);
+      return [l, { display, archetype, statement: words }];
+    }));
+    return { ...this._purposeIn(statement, lang), texts };
+  },
+
+  _purposeIn(statement, lang) {
     const t = translations[lang]?.purposes[statement.role];
     if (!t) return statement;
     // Statements saved before translations existed have no index: find it by the English text
